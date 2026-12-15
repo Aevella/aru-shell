@@ -89,6 +89,10 @@ Start with the functions your application has already admitted. Pass a plain arr
 
 ## Reuse what models know. Teach them what only your app knows.
 
+We look at how different models reason and what they try, especially when the same habits show up across models. If several models reach for `--help` when they encounter an unfamiliar command, make sure it tells them how to use it.
+
+When someone says “I just got off work and want to flop on the couch,” one model might look up how they usually unwind. Another might reply right away. The environment should make memory search easy to find and its results easy to understand. Each model decides whether to look anything up.
+
 A model can guess what “write” does. It cannot know that your app includes one kind of memory in every conversation while a diary is read on demand.
 
 ```python
