@@ -15,4 +15,8 @@ async def main():
             Path(name + ".json").write_text(json.dumps(await catalog(s)))
 asyncio.run(main())
 PY
-venv/bin/python "$root/benchmarks/selection.py" "${1:---check}"
+if [ "${1:-}" = "--diagnose" ]; then
+    venv/bin/python "$root/benchmarks/diagnose_selection.py" --live
+else
+    venv/bin/python "$root/benchmarks/selection.py" "${1:---check}"
+fi
