@@ -1,0 +1,20 @@
+{
+  "tools": [
+    {"name":"saveNote","description":"Keep a note.","inputSchema":{"type":"object","properties":{"id":{"type":"string"},"patch":{"type":"object","required":["tags"],"properties":{"tags":{"type":"array","items":{"type":"string"}}}},"pin":{"type":"boolean"},"rank":{"type":"integer","minimum":1},"mode":{"enum":["keep","replace"]}},"required":["id"],"additionalProperties":false}},
+    {"type":"function","name":"lookup","description":"Find notes.","parameters":{"type":"object","properties":{"q":{"type":"string"}},"required":["q"]}},
+    {"type":"function","function":{"name":"ping"}}
+  ],
+  "options":{"aliases":{"saveNote":"note save","lookup":"note find"},"hints":{"saveNote":"留到以后翻看"},"server":"demo"},
+  "menu":"note find --q string · Find notes.\nnote save --id string […] · 留到以后翻看\nping",
+  "valid":[
+    ["aru note save --id 001 --patch '{\"tags\":[\"花\",\"a b\"]}' --pin false --rank 2 --mode keep","saveNote",{"id":"001","patch":{"tags":["花","a b"]},"pin":false,"rank":2,"mode":"keep"}],
+    ["note find --q \"AA's notes\"","lookup",{"q":"AA's notes"}],
+    ["aru note save {\"id\":\"A's --help\",\"pin\":true}","saveNote",{"id":"A's --help","pin":true}],
+    ["aru note save --id=--help","saveNote",{"id":"--help"}],
+    ["note find --q '$(echo hi); | *'","lookup",{"q":"$(echo hi); | *"}],
+    ["ping","ping",{}],
+    [{"id":"call-9","function":{"name":"aru","arguments":"{\"command\":\"aru note find --q '白色 风车'\"}"}},"lookup",{"q":"白色 风车"},"call-9"],
+    [{"call_id":"r1","name":"aru","arguments":"{\"command\":\"ping\"}"},"ping",{},"r1"]
+  ],
+  "invalid":["aru note save --id 1 --rank 0","note save --id 1 --pin no","note save --id 1 --patch '{\"tags\":[0]}'","note save --id x --id y","note save {\"id\":\"x\",\"patch\":{\"tags\":[],\"tags\":[]}}","note save --id x --mode delete","note save --id x --count 2","note find --q 'x","note delete","ping ; ping","note save {\"id\":\"x\",\"rank\":1e999}","note save --id","note find --q x --help",{"name":"other","arguments":{"command":"ping"}}]
+}
