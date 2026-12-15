@@ -13,3 +13,11 @@ PYTHONPATH="$root" venv/bin/python "$root/benchmarks/check.py"
 if [ "${1:-}" = "--live" ]; then
     PYTHONPATH="$root" venv/bin/python "$root/benchmarks/paired.py" --live
 fi
+if [ "${1:-}" = "--cross" ]; then
+    PYTHONPATH="$root" venv/bin/python "$root/benchmarks/replay.py"
+    mkdir ts
+    cp -R "$root"/typescript/src "$root"/typescript/package*.json "$root"/typescript/tsconfig.json ts/
+    cp "$root"/benchmarks/replay.mjs ts/
+    (cd ts && npm ci --ignore-scripts --no-fund --no-audit && npm run build)
+    node ts/replay.mjs
+fi
