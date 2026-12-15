@@ -94,3 +94,21 @@ def handle(cli, raw, dispatch):
 少量简单函数直接发送可能更小。使用真实工具时，请对同一批任务分别记录首包、包含帮助和重试的整轮用量、缓存命中、延迟及最终状态。这里没有测模型调用质量或账单，也不能把 Aru 客户端的实验结果套用到本库。
 
 独立的 Python 实现，灵感来自 Aru 的精简命令实验。采用 [MIT 许可](LICENSE)。
+
+## 真实 MCP 目录复测
+
+2026-12-15，使用默认菜单，未配置别名或人工摘要。每个服务分别投影一次。数字为紧凑 JSON 在 tiktoken 0.14.0 的 o200k_base 编码下的 token 数，包含包装工具。原生侧按 function 工具发送 name、description、parameters，不含 MCP 注解和输出 schema。
+
+| 来源 | 动作 | 原生 | Aru Shell | 减少 |
+|---|---:|---:|---:|---:|
+| [Git 快照](https://github.com/modelcontextprotocol/servers/blob/172e0d52ae4add9ce7bbade3bfa842fce34157ce/src/git/tests/snapshots/list_tools.json) | 14 | 1,951 | 385 | 80.3% |
+| [Filesystem 2.4.3](https://www.npmjs.com/package/@modelcontextprotocol/server-filesystem/v/2.4.3) | 16 | 3,068 | 473 | 84.6% |
+| [Memory 2.2.3](https://www.npmjs.com/package/@modelcontextprotocol/server-memory/v/2.2.3) | 9 | 1,816 | 279 | 84.6% |
+
+39 个帮助页还原的参数定义全部与源目录相同。9 条手写命令校验了目标与参数，3 条缺少必填字段的命令均被拒绝。未调用模型、未执行实际动作，不代表模型自己选择命令的成功率或整轮节省。
+
+复测需安装 Node.js、npm、uv、curl，可联网下载依赖和分词表。在项目根目录用全新的临时目录运行，结束后可移除该临时目录。
+
+```sh
+BUILD_SCRATCH_ROOT="$(mktemp -d)" sh benchmarks/run.sh
+```
