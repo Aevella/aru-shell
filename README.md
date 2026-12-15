@@ -1,0 +1,96 @@
+# Aru Shell
+
+Give a model a command line without giving it a system shell.
+
+把本轮允许使用的函数投影成一份命令菜单。模型知道怎么做就直接发命令，需要更多信息时再看帮助。Aru Shell 只返回原工具名和经过校验的参数，执行、审批和回执仍归你的应用。
+
+```text
+aru memory write --text '窗台的栀子开花了'
+aru memory --help
+aru memory write --help
+```
+
+第一行即可得到调用计划。后两行分别查分组签名和完整参数定义，可以独立使用。
+
+## 在本地跑一遍
+
+Python 3.10+。在源码根目录执行以下命令，安装后示例和测试都可以离线运行。
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install .
+.venv/bin/python examples/demo.py
+.venv/bin/python examples/size.py
+.venv/bin/python -m unittest discover -s tests -v
+```
+
+## 从现有函数开始
+
+```python
+from aru_shell import ToolCLI, Call, Help, CommandError
+
+tools = [{
+    "type": "function",
+    "function": {
+        "name": "writeMemory",
+        "description": "保存一条以后希望记得的事。",
+        "parameters": {
+            "type": "object",
+            "properties": {"text": {"type": "string", "minLength": 1}},
+            "required": ["text"],
+            "additionalProperties": False,
+        },
+    },
+}]
+cli = ToolCLI(tools, aliases={"writeMemory": "memory write"})
+print(cli.menu)
+# memory write --text string · 保存一条以后希望记得的事。
+call = cli.parse("aru memory write --text '窗台的栀子开花了'")
+assert call == Call("writeMemory", {"text": "窗台的栀子开花了"})
+```
+
+最少只需要 `ToolCLI(tools)`，命令保留原名。用 `aliases` 给动作分组，`hints` 覆盖默认截短的描述，`expanded=["writeMemory"]` 把常用动作的可选参数也放在首屏。菜单按命令排序。空目录生成空工具列表。重名和有歧义的配置会在创建时失败，名称含特殊字符或以独立的 aru 开头时请指定别名。
+
+## 接入一轮对话
+
+- Chat Completions 风格的函数数组用 `cli.tools`，Responses 风格用 `cli.responses_tools`。输入支持这两种风格的函数声明及 MCP 的 name / description / inputSchema 字典。仅支持函数工具，内建搜索等特殊工具需由宿主单独处理。
+- 将模型返回的单条函数调用字典传给 `cli.parse`。SDK 对象请先转为字典。流式输出请先收齐参数。也可以直接传入命令字符串或只有 command 字段的字典。
+- MCP 每个实例对应一个服务，用 `server="notebook"` 标记来源，Call 会带回这个标记。库不建立连接，也不自动合并多个服务的同名工具。
+
+假设宿主提供了按当前权限检查并执行的 dispatch 函数，可以这样处理一次调用。
+
+```python
+def handle(cli, raw, dispatch):
+    try:
+        result = cli.parse(raw)
+    except CommandError as error:
+        return {"error": str(error)}
+    if isinstance(result, Help):
+        return {"help": result.text}
+    return dispatch(result.server, result.name, result.arguments)
+```
+
+由宿主把上面的返回值作为原 aru 调用的结果送回模型。使用原始调用 ID 配对，解析成功时也可以取 result.call_id。对错误信息按业务需要脱敏。只传入已准入的可信工具定义，每轮使用同一个目录快照解析回复。涉及撤权、服务切换或写操作时，宿主须重新核对当前目标及权限。不要把命令字符串交给系统 shell。
+
+## 参数约定
+
+- 一次一条，开头的 aru 可省略。参数支持 `--id 001` 或 `--id=001`。明确的字符串字段保留前导零。以双横线开头的字符串请用等号。
+- 用单引号保护空格和嵌套 JSON，例如 `--tags '["春天","植物"]'`。布尔值使用 true / false。类型不确定的字段按 JSON 读取。
+- 对联合类型、带特殊字符的字段名和复杂嵌套，直接传完整对象，例如 `aru memory write {"text":"I'm home"}`。重复字段会被拒绝。额外字段遵循原始 JSON Schema 的 additionalProperties。
+- 根输入为对象。默认按 JSON Schema 2020-12 校验，支持本地引用，不从网络加载外部引用。format 注解不作为业务校验。描述与 schema 可能含敏感内容，发送给模型前应先筛查。
+
+## 什么时候值得试
+
+运行 examples/size.py 比较一组相同结构的合成函数。数字为紧凑 JSON 的 UTF-8 字节数，包含包装工具本身。
+
+| 函数数 | 原生 | 命令菜单 |
+|---:|---:|---:|
+| 1 | 245 | 449 |
+| 2 | 489 | 503 |
+| 5 | 1,221 | 665 |
+| 20 | 4,901 | 1,495 |
+| 100 | 24,581 | 5,975 |
+
+少量简单函数直接发送可能更小。使用真实工具时，请对同一批任务分别记录首包、包含帮助和重试的整轮用量、缓存命中、延迟及最终状态。这里没有测模型调用质量或账单，也不能把 Aru 客户端的实验结果套用到本库。
+
+独立的 Python 实现，灵感来自 Aru 的精简命令实验。采用 [MIT 许可](LICENSE)。
