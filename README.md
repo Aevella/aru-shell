@@ -112,3 +112,17 @@ def handle(cli, raw, dispatch):
 ```sh
 BUILD_SCRATCH_ROOT="$(mktemp -d)" sh benchmarks/run.sh
 ```
+
+## 双模型配对实验
+
+从源码目录运行 `BUILD_SCRATCH_ROOT="$(mktemp -d)" sh benchmarks/run.sh --live`，在本地终端隐藏输入 MiniMax 中国站订阅密钥。仅在愿意消耗订阅额度时使用 --live。测试会向 api.minimax.cn 发送合成题目、公开工具定义与模拟回执，调用 MiniMax-M4 和 DeepSeek-Flash。每题每模式最多 6 次模型请求，共最多 72 次。默认不加 --live 只做目录复测。
+
+[题目和评分](benchmarks/scenarios.py) · [配对流程](benchmarks/paired.py)
+
+两种模式共用原始工具目录，每次新建独立状态。每个模型各做三道题，每题分别使用原生工具与默认命令菜单，按模型和题号交替先后。模型不接收另一组结果或标准答案。每组仅一次，题面明确动作和顺序，考察执行，不考察自发探索。
+
+- Git 要按要求查最近两条提交、读目标差异并说对时间变化。
+- 文件题要先读出口令，原件移走，目标内容正确，同名草稿不变。
+- 记忆题要先读出喜欢的花，观察只能加给正确的人。
+
+只模拟作答相关的动作子集，其他操作返回不可用。没有真实文件读写、Git 操作或记忆服务写入。评分依据最终状态、调用顺序与答案关键词。达到请求上限仍未作答计失败。统计 first 为首包输入，inputs 和 outputs 为所有请求累计，cached 缺失时为 null，calls 包括查帮助和参数错误。服务端缓存、采样未控制。

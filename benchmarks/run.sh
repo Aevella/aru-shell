@@ -10,3 +10,6 @@ uv venv --python 3.14 venv
 venv/bin/python "$root/benchmarks/catalogs.py"
 uv pip install --python venv/bin/python 'jsonschema>=4.22,<5' tiktoken
 PYTHONPATH="$root" venv/bin/python "$root/benchmarks/check.py"
+if [ "${1:-}" = "--live" ]; then
+    PYTHONPATH="$root" venv/bin/python "$root/benchmarks/paired.py" --live
+fi
