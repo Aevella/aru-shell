@@ -117,6 +117,12 @@ Guidance uses **visible paths after aliasing**. A group note appears once in the
 
 Leave options out to keep the original names. Each instance represents one catalog. Use a separate instance per MCP server or build a collision-free host registry. Do not send two tools both named aru. Duplicate names and ambiguous aliases are rejected. Empty catalogs send no tools.
 
+### Be flexible about syntax. Be precise about intent.
+
+If two spellings unambiguously describe the same action, target and arguments, the parser should accept both. If a choice would change what happens, surface the ambiguity and show how to resolve it. A missing pair of quotes and two files with the same name are very different problems.
+
+In our [local reproduction](benchmarks/README.md#follow-up-on-the-seven-rejected-inputs), Aru Shell 0.3.0 read `--query useMemo dependency array` and reported `Unknown flag 'dependency'`. The tool accepts one search string there. Ideally the parser would keep the phrase together. **Today, quote the phrase** as `--query 'useMemo dependency array'` or use a JSON object. The host still owns target resolution, permissions and approval.
+
 ### Input rules
 
 - Send one action per call. The leading `aru` is optional. String flags preserve leading zeros. Use `--id=--help` for literal values beginning with two dashes.

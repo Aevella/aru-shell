@@ -64,6 +64,16 @@ That's the idea behind Aru Shell. Show familiar actions with enough detail to us
 
 One of the last things we did in Aru was put some words back. A model can guess what “write” means. It cannot guess which memories our app puts in every future conversation, or which ones it will have to look up. That distinction can change what it decides to write today.
 
+## Who forgot the quotes?
+
+While testing the standalone library, we gave our own parser a search phrase, `--query useMemo dependency array`. It complained about an unknown flag called `dependency`.
+
+I looked at the word for a while. Where were the two little dashes that would have made it a flag?
+
+We'd spent months trying to save tokens. Here we were, about to send a whole conversation back to the model so it could add two quotation marks.
+
+That's the next design test for us. If there's only one way to read a request, accept it. If two different files might get deleted, ask which one. The first problem belongs to the parser. Only the second needs a decision.
+
 The [three-way experiment](../benchmarks/README.md) is where you can see the trade-offs. The smallest initial directory, the fewest total input tokens and the fastest run each belonged to a different approach.
 
 When the next smartest model in the world arrives, I'll ask it the same question.
