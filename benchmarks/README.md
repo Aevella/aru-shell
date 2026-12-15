@@ -116,3 +116,5 @@ A separate --diagnose option on selection.sh repeats only previously rejected co
 - Context7, MiniMax M4. Given a library ID, Auto issued a valid but redundant ID lookup. Guided mentioned and called query-docs with the correct flag names, but tokenization failed with an unclosed quote. With just a library name both modes called resolve-library-id. Both expected flags were present, yet the parser reported an unknown flag. The aggregate records do not identify which token failed.
 - Excel. MiniMax mentioned trace_formula and precedents and passed the upstream task directly. For the downstream task it mentioned dependents and called describe_workbook first. DeepSeek proposed both describe_workbook and trace_formula in one response. All three Excel replies parsed in this repeat.
 - An independent, deliberately unquoted query such as `--query useMemo dependency array` reproduces the unknown-flag error on the second word. Quoting the phrase or using the full JSON object works. This demonstrates a parser behavior, not the exact syntax used by the two rejected calls.
+
+[Four menus, complete tasks and memory probes](menus-050.md) · 48 conversations across two models.

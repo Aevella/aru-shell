@@ -4,13 +4,51 @@ const en = {
   offline:"Local only",heading:"Tool playground",intro:"Paste a catalog, compare the menu and try a command.",
   native:"Native",change:"Tool tokens",json:"Tool JSON",design:"Tune menu",format:"Format",reset:"Reset",
   select:"Choose a tool",alias:"Command alias",hint:"Short description",teach:"What the model should know",
-  expand:"Show optional flags",config:"Copy config",menu:"Menu",wire:"Tool payload",copy:"Copy",try:"Try a command",
+  compact:"A Compact",full:"B Full",key:"C Key",custom:"D Custom",broken:"Typo",config:"Copy config",menu:"Menu",wire:"Tool payload",copy:"Copy",try:"Try a command",
   example:"Example",safe:"Parse only",run:"Parse",foot:"Estimates use compact JSON, tools only. Data stays on this page."
 };
 const labels = [...document.querySelectorAll("[data-i]")].map(el => [el,el.textContent]);
 let english = !navigator.language.startsWith("zh");
 const tr = (zh,other) => english ? other : zh;
 let config, selected, rows = [], wire = false, preview, edited = false;
+let mode="custom", beforeFlag;
+function effective(){
+  const {aliases,hints,visible,guidance}=config;
+  return mode==="custom"?{aliases,hints,detail:"key",visible,guidance}:{aliases,hints,detail:mode};
+}
+function choose(next){
+  if(mode!==next) beforeFlag=undefined;
+  mode=next;
+  for(const btn of document.querySelectorAll("[data-mode]")) btn.setAttribute("aria-pressed",String(btn.dataset.mode===mode));
+}
+function flags(){
+  const index=rows.findIndex(t=>t.name===selected), row=rows[index];
+  const spec=row?.inputSchema??row?.parameters??{};
+  const keys=Object.keys(spec.properties??{}).filter(k=>!spec.required?.includes(k));
+  const panel=$("flags");
+  panel.replaceChildren();
+  if(!keys.length)return;
+  panel.append(tr("菜单显示","Show flags"));
+  for(const k of keys){
+    const label=document.createElement("label"), box=document.createElement("input");
+    label.className="check";box.type="checkbox";box.value=k;
+    box.checked=mode==="full" || (mode!=="compact" &&
+      ((mode==="custom" && config.visible[selected])||preview?.keys[index]||[]).includes(k));
+    box.onchange=()=>{
+      if(beforeFlag===undefined && mode==="custom") beforeFlag=preview?.stats[1];
+      config.visible[selected]=Array.from(panel.querySelectorAll(":checked"),el=>el.value);
+      edited=true;choose("custom");update();
+    };
+    label.append(box,"--"+k);panel.append(label);
+  }
+}
+function exportCode(py){
+  const raw=JSON.parse($("json").value);
+  const input=Array.isArray(raw)?raw:raw.tools??raw.result?.tools??[raw];
+  const data=JSON.stringify(JSON.stringify([input,effective()]));
+  return py?'import json\nfrom aru_shell import ToolCLI\ntools, options = json.loads('+data+')\ncli = ToolCLI(tools, **options)\nprint(cli.menu)':
+    'import { ToolCLI } from "aru-shell";\nconst [tools, options] = JSON.parse('+data+');\nconst cli = new ToolCLI(tools, options);\nconsole.log(cli.menu);';
+}
 let sentKey, timer, id = 0, worker, watchdog, toastTimer, resultText = "";
 const decoder = Uint8Array.from(atob($("worker").textContent.trim()), x=>x.charCodeAt(0));
 const url = URL.createObjectURL(new Blob([decoder], {type:"text/javascript"}));
@@ -37,7 +75,7 @@ const make = (name,description,fields,optional={}) => ({
 function sample() {
   const s=tr;
   const input=[
-    make("writeMemory",s("保存每次对话都需要记住的事实。","Keep an important fact for every turn, such as a food allergy."),{text:string},{tags:{type:"array",items:string}}),
+    make("writeMemory",s("保存每次对话都需要记住的事实。","Keep an important fact for every turn, such as a food allergy."),{text:string},{pin:{type:"boolean"},tags:{type:"array",items:string}}),
     make("searchMemory",s("按关键词查找已有记忆，更新之前可以先查重。","Find existing memories by keyword before adding a fact."),{query:string},{limit:{type:"integer",minimum:1}}),
     make("writeDiary",s("记录今天的经历和感受。","Record today's experiences and feelings for later reading."),{title:string,body:string},{date:string}),
     make("readDiary",s("读取某一天的日记。","Read diary entries for one day."),{date:string}),
@@ -46,7 +84,7 @@ function sample() {
   ];
   config={aliases:{writeMemory:"memory write",searchMemory:"memory search",writeDiary:"diary write",
     readDiary:"diary read",openArchive:"archive open",listArchive:"archive list"},hints:{},
-    guidance:{memory:s("条目记忆每轮都会带入。偶尔翻看的细节请存进日记。","Memory travels with every turn. Put occasional details in the diary.")}, expanded:[]};
+    guidance:{memory:s("条目记忆每轮都会带入。偶尔翻看的细节请存进日记。","Memory travels with every turn. Put occasional details in the diary.")}, visible:Object.create(null)};
   $("json").value=pretty(input);
   $("json").scrollTop=$("json").scrollLeft=0;
   $("command").value=s("aru memory write --text '我对花生过敏'","aru memory write --text 'I am allergic to peanuts'");
@@ -79,14 +117,14 @@ function options(){
   if(selected) $("tool").value=selected;
   fields();
 }
-function path(){return config.aliases[selected]??selected??"";}
+function path(){return Object.hasOwn(config.aliases,selected)?config.aliases[selected]:selected??"";}
 function fields(){
-  for(const k of ["alias","hint","guide","expanded","tool","example","help"]) $(k).disabled=!selected;
+  for(const k of ["alias","hint","guide","tool","example","help"]) $(k).disabled=!selected;
   $("alias").value=Object.hasOwn(config.aliases,selected)?config.aliases[selected]:"";
   $("alias").placeholder=selected??"";
   $("hint").value=Object.hasOwn(config.hints,selected)?config.hints[selected]:"";
   $("hint").placeholder=rows.find(t=>t.name===selected)?.description??"";
-  $("expanded").checked=config.expanded.includes(selected);
+  flags();
   $("guide").value=Object.hasOwn(config.guidance,path())?config.guidance[path()]:"";
   $("guide").placeholder=tr("例如，生日只需记录一次","e.g. Record a birthday only once");
   showGroup();
@@ -101,9 +139,9 @@ function set(map,k,v){
   if(v) Object.defineProperty(map,k,{value:v,writable:true,enumerable:true,configurable:true});
   else delete map[k];
 }
-function editConfig(){
+function editConfig(event){
   edited=true;
-  const old=path();
+  beforeFlag=undefined;const old=path();
   set(config.aliases,selected,$("alias").value.trim());
   set(config.hints,selected,$("hint").value.trim());
   if(old!==path()){
@@ -116,15 +154,14 @@ function editConfig(){
   }
   set(config.guidance,path(),$("guide").value.trim());
   if(!$("groupLabel").hidden) set(config.guidance,path().split(" ")[0],$("group").value.trim());
-  config.expanded=config.expanded.filter(k=>k!==selected);
-  if($("expanded").checked) config.expanded.push(selected);
+  if(["guide","group"].includes(event.target.id)) choose("custom");
   if(old!==path() && ($("command").value.startsWith("aru "+old+" ")||$("command").value==="aru "+old)){
     $("command").value="aru "+path()+$("command").value.slice(4+old.length);
   }
   update(180);
 }
 function input(){
-  edited=true; gutter();
+  beforeFlag=undefined;edited=true; gutter();
   try {
     const raw=JSON.parse($("json").value);
     const items=Array.isArray(raw)?raw:raw.tools??raw.result?.tools??[raw];
@@ -133,12 +170,17 @@ function input(){
     const oldNames = new Set(rows.map(r=>r.name));
     const different=next.length!==rows.length||next.some(t=>!oldNames.has(t.name));
     rows=next;
+    for(const row of rows){
+      const schema=row.inputSchema??row.parameters??{};
+      if(config.visible[row.name]) config.visible[row.name]=config.visible[row.name].filter(k=>
+        Object.hasOwn(schema.properties??{},k)&&!schema.required?.includes(k));
+    }
     if(different){
       const names = new Set(rows.map(t=>t.name));
       for (const mapping of [config.aliases, config.hints]) {
         for (const k of Object.keys(mapping)) if (!names.has(k)) delete mapping[k];
       }
-      config.expanded=config.expanded.filter(k=>names.has(k));
+      for(const k of Object.keys(config.visible)) if(!names.has(k)) delete config.visible[k];
       const paths=rows.map(t=>Object.hasOwn(config.aliases,t.name)?config.aliases[t.name]:t.name);
       for(const k of Object.keys(config.guidance)){
         if(!paths.some(p=>p===k||p.startsWith(k+" "))) delete config.guidance[k];
@@ -196,7 +238,16 @@ function display(data){
   if(data.id!==id)return;
   if(data.preview) {
     preview=data.preview;
-    sentKey=JSON.stringify([$("json").value,config]);
+    const delta=preview.stats[1]-preview.baseCount;
+    const marginal=preview.stats[1]-beforeFlag;
+    const signed=n=>(n>0?"+":"")+n;
+    text("cost",(Number.isFinite(marginal)?tr("本次 ","Edit ")+signed(marginal)+" · ":"")+
+      signed(delta)+tr(" tokens · 相比 A"," tokens vs A"));
+    beforeFlag=undefined;
+    const focus=$("flags").contains(document.activeElement)?document.activeElement.value:null;
+    flags();
+    if(focus)Array.from($("flags").querySelectorAll("input")).find(x=>x.value===focus)?.focus();
+    sentKey=JSON.stringify([$("json").value,effective()]);
     const [a,b]=preview.stats;
     text("before",a.toLocaleString("en-US"));text("after",b.toLocaleString("en-US"));
     const diff=(b/a-1)*100;
@@ -206,19 +257,19 @@ function display(data){
     $("barB").style.width=100*b/Math.max(a,b)+"%";
     text("count",rows.length+tr(" 个工具"," tools"));
     text("state",tr("模型收到 1 个工具","1 tool sent to the model"));
-    $("copy").disabled=$("config").disabled=false;
+    $("py").disabled=$("ts").disabled=$("copy").disabled=$("config").disabled=false;
     $("designTab").disabled=false;
     showMenu();return;
   }
   clearTimeout(watchdog);
   if(data.error){
-    preview=null;sentKey=null;
+    text("cost","—");preview=null;sentKey=null;
     for(const k of ["before","after","delta","count"]) text(k,"—");
     for(const k of ["barA","barB"]) $(k).style.width="0";
     $("menu").classList.add("error");
     text("menu",data.error);
     text("state",tr("请检查工具定义或配置","Check the catalog or configuration"));
-    $("copy").disabled=$("config").disabled=true;
+    $("py").disabled=$("ts").disabled=$("copy").disabled=$("config").disabled=true;
   }
   const err=data.error||data.parseError;
   const help=data.result?.kind==="help";
@@ -236,20 +287,20 @@ function launch(){
 function update(delay=0){
   const ticket=++id;
   $("copyResult").disabled=true;
-  if (JSON.stringify([$("json").value,config])!==sentKey){
-    $("copy").disabled=$("config").disabled=true;
+  if (JSON.stringify([$("json").value,effective()])!==sentKey){
+    $("py").disabled=$("ts").disabled=$("copy").disabled=$("config").disabled=true;
   }
   if (!preview) text("state",tr("正在生成菜单…","Building menu…"));
   clearTimeout(timer);clearTimeout(watchdog);
   timer=setTimeout(()=>{
     if(!worker)launch();
-    const key = JSON.stringify([$("json").value,config]);
+    const key = JSON.stringify([$("json").value,effective()]);
     const changed=sentKey!==key;
     if(changed){
-      $("copy").disabled=$("config").disabled=true;
+      $("py").disabled=$("ts").disabled=$("copy").disabled=$("config").disabled=true;
       text("state",tr("正在生成菜单…","Building menu…"));
     }
-    worker.postMessage({id:ticket,json:$("json").value,config,command:$("command").value,refresh:changed});
+    worker.postMessage({id:ticket,json:$("json").value,config:effective(),command:$("command").value,refresh:changed});
     watchdog=setTimeout(()=>{
       worker.terminate();worker=null;
       display({id:ticket,error:tr("解析超时。请检查循环引用或复杂正则，再重试。","Timeout. Check schema recursion or expensive patterns and retry.")});
@@ -288,7 +339,7 @@ function design(on){
 }
 $("rawTab").onclick=()=>design(false);
 $("designTab").onclick=()=>design(true);
-for(const k of ["alias","hint","guide","group","expanded"]) $(k).oninput=editConfig;
+for(const k of ["alias","hint","guide","group"]) $(k).oninput=editConfig;
 $("tool").onchange=()=>{selected=$("tool").value;fields();$("command").value="aru "+path()+" --help";update();};
 $("json").oninput=input;
 function syncScroll(){
@@ -298,7 +349,7 @@ function syncScroll(){
 }
 $("json").onscroll=syncScroll;
 $("format").onclick=()=>{try{$("json").value=pretty(JSON.parse($("json").value));input();}catch{flash(tr("JSON 格式有误","Invalid JSON"));}};
-$("reset").onclick=()=>{if(edited&&!confirm(tr("恢复示例并清除当前编辑？","Discard edits and restore the sample?")))return;design(false);sample();};
+$("reset").onclick=()=>{if(edited&&!confirm(tr("恢复示例并清除当前编辑？","Discard edits and restore the sample?")))return;choose("custom");design(false);sample();};
 $("language").onclick=()=>{english=!english;useLang();if(!edited)sample();else{fields();sentKey=null;update();}};
 $("theme").onclick=()=>document.documentElement.classList.toggle("dark");
 $("allHelp").onclick=()=>{$("command").value="aru --help";update();};
@@ -310,7 +361,18 @@ $("command").oninput=()=>{edited=true;update(200)};
 $("menuTab").onclick=()=>{wire=false;tab("menuTab","wireTab",wire);showMenu()};
 $("wireTab").onclick=()=>{wire=true;tab("menuTab","wireTab",wire);showMenu()};
 $("copy").onclick=()=>preview&&copy(wire?pretty(preview.tools):preview.menu);
-$("config").onclick=()=>copy(pretty(config));
+$("config").onclick=()=>copy(pretty(effective()));
+for(const btn of document.querySelectorAll("[data-mode]")) btn.onclick=()=>{choose(btn.dataset.mode);flags();update()};
+choose(mode);
+for(const key of ["py","ts"]){
+  $(key).onclick=()=>copy(exportCode(key==="py"));
+  $(key).title="Copy "+$(key).textContent;
+}
+$("broken").onclick=()=>{
+  const row=rows.find(t=>t.name===selected);
+  const k=Object.keys((row?.inputSchema??row?.parameters)?.properties??{})[0]??"unknown";
+  $("command").value="aru "+path()+" --"+k+"x demo";update();
+};
 $("copyResult").onclick=()=>copy(resultText);
 $("legal").onclick=()=>$("licenses").showModal();
 $("close").onclick=()=>$("licenses").close();

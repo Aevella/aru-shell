@@ -7,6 +7,7 @@
   "options":{"aliases":{"saveNote":"note save","lookup":"note find"},"hints":{"saveNote":"留到以后翻看"},"server":"demo"},
   "menu":"note find --q string · Find notes.\nnote save --id string […] · 留到以后翻看\nping",
   "valid":[
+    ["note find --q 'useMemo dependency array","lookup",{"q":"useMemo dependency array"}],
     ["note save --id 001 --rank \"3\" --patch \"{\\\"tags\\\":[\\\"a\\\"]}\"","saveNote",{"id":"001","rank":3,"patch":{"tags":["a"]}}],
     ["aru note save --id 001 --patch '{\"tags\":[\"花\",\"a b\"]}' --pin false --rank 2 --mode keep","saveNote",{"id":"001","patch":{"tags":["花","a b"]},"pin":false,"rank":2,"mode":"keep"}],
     ["note find --q \"AA's notes\"","lookup",{"q":"AA's notes"}],
@@ -30,6 +31,7 @@
     ["note find --q \"Ada's --flag\"","lookup",{"q":"Ada's --flag"}]
   ],
   "invalid":[
+    "note find --q 'alpha beta --x hi", "note find --q 'alpha beta; end", "note save --id 'alpha beta",
     "aru note save --id 1 --rank 0",
     "note save --id 1 --pin no",
     "note save --id 1 --patch '{\"tags\":[0]}'",

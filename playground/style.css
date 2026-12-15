@@ -120,3 +120,9 @@ nav{height:55px}.overview{padding:18px 0}.edit{height:clamp(270px,39vh,310px)}
 .settings{padding:11px 18px}.settings input:not([type=checkbox]),select{padding:5px 9px;margin:3px 0 6px}
 .settings label{font-size:12px}
 }
+#profiles,#flags{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin:0 0 12px;color:var(--sub);font-size:12px}
+#profiles button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#cost{margin-left:auto;font:12px var(--mono)}
+#flags label{display:flex;margin:0;font:12px var(--mono);cursor:pointer;overflow-wrap:anywhere}
+#flags:empty{display:none}
+@media(max-width:600px){#profiles button,.strip button{padding:6px 5px;font-size:12px}#cost{width:100%}.tryTop,#shortcuts{flex-wrap:wrap}}

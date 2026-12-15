@@ -61,6 +61,16 @@ export function unpack(raw: unknown): [string, string?] {
 
 const space = /[ \t\r\n]/;
 const alias = /^[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*$/;
+function near(a: string, b: string) {
+  if (!a || !b || Math.abs(a.length - b.length) > 1) return false;
+  if (a.length > b.length) [a,b] = [b,a];
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.length !== b.length) return a.slice(i) === b.slice(i+1);
+  return a.slice(i+1) === b.slice(i+1) ||
+    (a[i] === b[i+1] && a[i+1] === b[i] && a.slice(i+2) === b.slice(i+2));
+}
+
 function resolve(key: string, props: NonNullable<Schema["properties"]>): string {
   if (Object.hasOwn(props, key)) return key;
   const fold = (name: string) => alias.test(name) ? name.replace(/[-_]/g, "").toLowerCase() : "";
@@ -68,6 +78,8 @@ function resolve(key: string, props: NonNullable<Schema["properties"]>): string 
   const candidates = Object.keys(props).filter(name => ref && fold(name) === ref);
   if (candidates.length === 1) return candidates[0];
   const kind = candidates.length ? "Ambiguous" : "Unknown";
+  const suggestions = candidates.length ? [] : Object.keys(props).filter(k => near(ref, fold(k)));
+  if (suggestions.length === 1) throw new CommandError("Unknown flag --" + key + ". Did you mean --" + suggestions[0] + "?");
   const choices = (candidates.length ? candidates : Object.keys(props)).map(k => "--" + k);
   throw new CommandError(kind + " flag --" + key + ". Available: " + (choices.join(", ") || "use a JSON object"));
 }
@@ -112,6 +124,10 @@ function readValue(text: string, start: number, key: string, string: boolean): [
       out.push(c);
     }
     i++;
+  }
+  if (quote && string && protectedValue && text[start] === quote && /^(q|query|text|body|message|title|content)$/i.test(key)) {
+    const body = text.slice(start+1);
+    if (/\S[ \t]+\S/.test(body) && !/["'\\;|&\r\n]|(?:^|\s)-|[{}\[\]]/.test(body)) return [body,i];
   }
   if (quote) throw new CommandError("Unclosed quote in --" + key + ". Close it or pass a JSON object");
   const value = rawJSON ? text.slice(start, i).trimEnd() : out.join("");

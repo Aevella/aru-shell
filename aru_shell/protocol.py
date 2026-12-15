@@ -75,6 +75,18 @@ _FLAG = re.compile(r"--([^=\s]+)(=?)")
 _ALIAS = re.compile(r"[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*")
 
 
+def _near(a, b):
+    """One edit or adjacent transposition. Suggestions never change a call."""
+    if not a or not b or abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) > len(b):
+        a, b = b, a
+    i = next((i for i, c in enumerate(a) if c != b[i]), len(a))
+    if len(a) != len(b):
+        return a[i:] == b[i+1:]
+    return a[i+1:] == b[i+1:] or (a[i:i+2] == b[i:i+2][::-1] and a[i+2:] == b[i+2:])
+
+
 def _resolve(key, props):
     if key in props:
         return key
@@ -87,6 +99,9 @@ def _resolve(key, props):
     if len(candidates) == 1:
         return candidates[0]
     kind = "Ambiguous" if candidates else "Unknown"
+    near = [k for k in props if _near(ref, fold(k))] if not candidates else []
+    if len(near) == 1:
+        raise CommandError(f"Unknown flag --{key}. Did you mean --{near[0]}?")
     options = ", ".join("--" + k for k in candidates or props)
     raise CommandError(f"{kind} flag --{key}. Available: {options or 'use a JSON object'}.")
 
@@ -145,6 +160,13 @@ def _value(text, start, key, string):
             out.append(c)
         i += 1
     if quote:
+        # Only a single leading delimiter on a final plain phrase. Never
+        # swallow another flag, escape, second quote or command separator.
+        body = text[start+1:]
+        if (string and protected and key.lower() in {"q","query","text","body","message","title","content"}
+                and text[start] == quote and re.search(r"\S[ \t]+\S", body)
+                and not re.search(r"""["'\\;|&\r\n]|(?:^|\s)-|[{}\[\]]""", body)):
+            return body, i
         raise CommandError(f"Unclosed quote in --{key}. Close it or pass a JSON object.")
     value = text[start:i].rstrip(_SPACE) if raw_json else "".join(out)
     if string:

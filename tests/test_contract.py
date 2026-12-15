@@ -49,3 +49,18 @@ class SharedContract(TestCase):
             cli.parse("find --library-id A --libraryId B")
         with self.assertRaisesRegex(CommandError, "Unclosed quote in --query"):
             cli.parse("find --query 'open --libraryId X")
+
+class Menus(TestCase):
+    def test_visibility(self):
+        f = json.loads(Path(__file__).with_name("contract.json").read_text())
+        def build(**opts):
+            return ToolCLI(f["tools"], **f["options"], **opts)
+        self.assertIn('--pin boolean --mode ["keep","replace"] …', build(detail="key").menu)
+        self.assertIn("--rank integer", build(detail="full").menu)
+        custom = build(visible={"saveNote":["rank"]})
+        self.assertIn("[--rank integer …]", custom.menu)
+        self.assertTrue(custom.parse("note save --id a --pin true").arguments["pin"])
+        with self.assertRaises(ValueError):
+            build(visible={"saveNote":["id"]})
+        with self.assertRaisesRegex(CommandError, "Did you mean --rank"):
+            custom.parse("note save --id a --rnak 1")

@@ -61,3 +61,13 @@ test("resolve unique aliases, keep exact names and reject collisions", () => {
   assert.throws(()=>menu.parse("find --library-id A --libraryId B"), /Repeated.*libraryId/);
   assert.throws(()=>menu.parse("find --query 'open --libraryId X"), /Unclosed quote in --query/);
 });
+test("key flags and explicit overrides affect only the menu", () => {
+  const build = options => new ToolCLI(fixture.tools, {...fixture.options,...options});
+  assert.match(build({detail:"key"}).menu, /--pin boolean --mode \["keep","replace"\] …/);
+  assert.match(build({detail:"full"}).menu, /--rank integer/);
+  const custom = build({visible:{saveNote:["rank"]}});
+  assert.ok(custom.menu.includes("[--rank integer …]"));
+  assert.equal(custom.parse("note save --id a --pin true").arguments.pin, true);
+  assert.throws(()=>build({visible:{saveNote:["id"]}}));
+  assert.throws(()=>custom.parse("note save --id a --rnak 1"), /Did you mean --rank/);
+});

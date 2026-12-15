@@ -8,6 +8,8 @@ export interface Options {
   aliases?: Record<string, string>;
   guidance?: Record<string, string>;
   hints?: Record<string, string>;
+  detail?: "compact" | "full" | "key";
+  visible?: Record<string, readonly string[]>;
   expanded?: readonly string[];
   server?: string;
 }
@@ -24,7 +26,12 @@ const intro = "One command: aru <action> --key value or aru <action> {JSON objec
   "Text may contain spaces. Quote literal flags. Arrays/objects use JSON. " +
   "[…] optional fields. Use aru <group or action> --help if needed.\n";
 
-function signature(schema: Schema, full: boolean) {
+export function keyOption(name: string, field: unknown): boolean {
+  return object(field) && (field.type === "boolean" || (Array.isArray(field.enum) && !!field.enum.length)
+    || ["query","filter","mode","scope","format","direction","range","target"].includes(name.replace(/[-_]/g,"").toLowerCase()));
+}
+
+function signature(schema: Schema, detail: Options["detail"], chosen?: readonly string[]) {
   const props = schema.properties ?? {};
   const keys = Object.keys(props);
   const required = schema.required ?? [];
@@ -42,7 +49,11 @@ function signature(schema: Schema, full: boolean) {
   }
   const flags = required.map(flag);
   const optional = keys.filter(k => !required.includes(k));
-  if (optional.length) flags.push(full ? "[" + optional.map(flag).join(" ") + "]" : "[…]");
+  const shown = optional.filter(k => chosen ? chosen.includes(k) :
+    detail === "full" || (detail === "key" && keyOption(k, props[k])));
+  const items = shown.map(flag);
+  if (shown.length < optional.length) items.push("…");
+  if (items.length) flags.push("[" + items.join(" ") + "]");
   return flags.join(" ");
 }
 
@@ -75,6 +86,9 @@ export class ToolCLI {
   constructor(tools: readonly unknown[], options: Options = {}) {
     const aliases = new Map(Object.entries(options.aliases ?? {}));
     const hints = new Map(Object.entries(options.hints ?? {}));
+    const detail = options.detail === undefined ? "compact" : options.detail;
+    if (!["compact","key","full"].includes(detail)) throw new TypeError("Expected detail compact, full or key.");
+    const visible = new Map(Object.entries(options.visible ?? {}));
     const expanded = new Set(options.expanded);
     this.#server = options.server;
     const names = new Set<string>();
@@ -91,9 +105,14 @@ export class ToolCLI {
       const hint = hints.get(name) ?? (chars.length > 64 ? chars.slice(0, 63).join("") + "…" : chars.join(""));
       if (/[\r\n]/.test(hint)) throw new TypeError("Use single-line hints.");
       this.#routes.set(path, entry);
-      return [path, signature(schema, expanded.has(name)), hint && "· " + hint].filter(Boolean).join(" ");
+      const chosen = visible.get(name);
+      if (visible.has(name) && (expanded.has(name) || !Array.isArray(chosen) ||
+          chosen.some(k => typeof k !== "string" || !Object.hasOwn(schema.properties ?? {}, k) || schema.required?.includes(k)))) {
+        throw new TypeError("Set visible to optional names only, without expanded for " + name);
+      }
+      return [path, signature(schema, expanded.has(name) ? "full" : detail, chosen), hint && "· " + hint].filter(Boolean).join(" ");
     });
-    for (const k of [...aliases.keys(), ...hints.keys(), ...expanded]) {
+    for (const k of [...aliases.keys(), ...hints.keys(), ...visible.keys(), ...expanded]) {
       if (!names.has(k)) throw new TypeError("Unknown tool configuration: " + k);
     }
     for (const [key, note] of Object.entries(options.guidance ?? {})) {
@@ -132,7 +151,7 @@ export class ToolCLI {
     const entry = this.#routes.get(path);
     if (entry) return this.#withGuidance(path, "aru " + path + "\n" + entry.description + "\n" + JSON.stringify(entry.schema));
     const lines = [...this.#routes].filter(([key]) => key.startsWith(path + " "))
-      .map(([key, value]) => (key + " " + signature(value.schema, true)).trimEnd());
+      .map(([key, value]) => (key + " " + signature(value.schema, "full")).trimEnd());
     if (!lines.length) throw new CommandError("Unknown action. Use aru --help.");
     return this.#withGuidance(path, lines.sort().join("\n"));
   }
@@ -160,7 +179,7 @@ export class ToolCLI {
       return {kind: "call", name: entry.name, arguments: args, server: this.#server, callId};
     } catch (error) {
       if (!(error instanceof CommandError)) throw error;
-      throw new CommandError(error.message + ". See aru " + path + " --help.");
+      throw new CommandError(error.message + (/[.?!]$/.test(error.message) ? " " : ". ") + "See aru " + path + " --help.");
     }
   }
 }

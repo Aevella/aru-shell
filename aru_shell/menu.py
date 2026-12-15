@@ -26,15 +26,28 @@ def _kind(field):
     return "JSON"
 
 
-def _signature(schema, full):
+def _key_option(name, field):
+    if not isinstance(field, dict):
+        return False
+    return (field.get("type") == "boolean" or bool(field.get("enum"))
+            or re.sub("[-_]", "", name).lower() in {
+                "query", "filter", "mode", "scope", "format", "direction", "range", "target"})
+
+
+def _signature(schema, detail, chosen=None):
     fields = schema.get("properties", {})
     required = schema.get("required", [])
     if any(not _WORD.fullmatch(k) for k in fields) or any(k not in fields for k in required):
         return "{JSON}"
     flags = [f"--{k} {_kind(fields[k])}" for k in required]
-    optional = [f"--{k} {_kind(fields[k])}" for k in fields if k not in required]
+    optional = [k for k in fields if k not in required]
+    shown = [k for k in optional if (k in chosen if chosen is not None else
+             detail == "full" or (detail == "key" and _key_option(k, fields[k])))]
     if optional:
-        flags.append("[" + " ".join(optional) + "]" if full else "[…]")
+        items = [f"--{k} {_kind(fields[k])}" for k in shown]
+        if len(shown) < len(optional):
+            items.append("…")
+        flags.append("[" + " ".join(items) + "]")
     if not fields and schema.get("additionalProperties") is not False:
         return "{JSON}"
     return " ".join(flags)
@@ -63,7 +76,11 @@ def _normalize(raw):
 class ToolCLI:
     """Snapshot one request's tools. Recheck live permissions before execution."""
 
-    def __init__(self, tools, *, aliases=None, hints=None, guidance=None, expanded=(), server=None):
+    def __init__(self, tools, *, aliases=None, hints=None, guidance=None, expanded=(), server=None,
+                 detail="compact", visible=None):
+        if detail not in ("compact", "full", "key"):
+            raise ValueError("Expected detail compact, full or key.")
+        visible = dict(visible or {})
         aliases, hints = dict(aliases or {}), dict(hints or {})
         expanded = set(expanded)
         self._routes = {}
@@ -86,11 +103,17 @@ class ToolCLI:
                 hint = summary if len(summary) <= 64 else summary[:63] + "…"
             if "\n" in hint or "\r" in hint:
                 raise ValueError("Use single-line hints.")
-            sig = _signature(validator.schema, name in expanded)
+            chosen = visible.get(name)
+            if name in visible:
+                optional = set(validator.schema.get("properties", {})) - set(validator.schema.get("required", []))
+                if (name in expanded or not isinstance(chosen, (list, tuple))
+                        or any(not isinstance(k, str) or k not in optional for k in chosen)):
+                    raise ValueError(f"Set visible[{name!r}] to optional names only, without expanded.")
+            sig = _signature(validator.schema, "full" if name in expanded else detail, chosen)
             line = " ".join(filter(None, [path, sig, "· " + hint if hint else ""]))
             self._routes[path] = (name, description, validator)
             lines.append(line)
-        unknown = (aliases.keys() | hints.keys() | expanded) - names
+        unknown = (aliases.keys() | hints.keys() | visible.keys() | expanded) - names
         if unknown:
             raise ValueError(f"Unknown tool configuration: {sorted(unknown)}")
         self._guidance = {}
@@ -135,7 +158,7 @@ class ToolCLI:
         if path in self._routes:
             _, description, validator = self._routes[path]
             return self._with_guidance(path, f"aru {path}\n{description}\n{_compact(validator.schema)}")
-        group = sorted(f"{p} {_signature(v.schema, True)}".rstrip()
+        group = sorted(f"{p} {_signature(v.schema, 'full')}".rstrip()
                        for p, (_, _, v) in self._routes.items() if p.startswith(path + " "))
         if not group:
             raise CommandError("Unknown action. Use aru --help for available commands.")

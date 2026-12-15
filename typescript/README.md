@@ -23,3 +23,5 @@ String flags accept spaces until the next bare flag. Quote literal flags. Names 
 Use trusted JSON Schema object definitions with local references. Names must be unique. Use aliases for grouping, hints for short descriptions guidance for application rules keyed by visible command or group, and expanded for actions that should show optional arguments. Commands are plain data. Never execute them in a system shell.
 
 MIT · Aru Shell contributors
+
+Use `detail: "compact"` (default), `"full"` or `"key"` to choose which optional flags appear. Override individual tools with `visible: {findNotes: ["limit"]}` when their schema defines that optional flag. Use the original tool name and omit it from `expanded`. Help and validation keep the complete schema.

@@ -79,6 +79,10 @@ call = cli.parse("aru memory write --text '窗台的栀子开花了'")
 assert call == Call("writeMemory", {"text": "窗台的栀子开花了"})
 ```
 
+**先决定哪些参数值得常驻。** A 精简是 SDK 默认值 `detail="compact"`。B 完整用 `"full"` 展示所有可选参数。C 关键用 `"key"` 展示布尔值、枚举，以及 query、filter、mode、scope、format、direction、range、target，匹配时忽略大小写、连字符和下划线。D 定制从 C 出发，补充产品知识，也能逐项勾选。比如 `visible={"searchMemory":["limit"]}` 只展示这个动作的 limit 和必填项。空列表隐藏全部可选参数。同一个动作不能同时用 visible 和 expanded。完整帮助与实际校验始终使用原始定义。
+
+试试 `aru memory search --query 'white windmill`。末尾漏掉的引号只在 q、query、text、body、message、title、content 的普通多词字符串中尝试补齐。遇到另一段引号、转义、后续参数或命令分隔符就停下。拼错参数名时，唯一相近的名字会出现在提示里，模型可以据此重试。
+
 最少只需要 `ToolCLI(tools)`，命令保留原名。用 `aliases` 给动作分组，`hints` 覆盖默认截短的描述，`expanded=["writeMemory"]` 把常用动作的可选参数也放在首屏。菜单按命令排序。空目录生成空工具列表。重名和有歧义的配置会在创建时失败，名称含特殊字符或以独立的 aru 开头时请指定别名。
 
 ## 模型已经会的，借来用。只有应用知道的，讲给它听。
@@ -184,6 +188,8 @@ BUILD_SCRATCH_ROOT="$(mktemp -d)" sh benchmarks/run.sh
 [第三方 MCP 复测](benchmarks/README.md#third-party-server-check--2026-12-15)覆盖 5 个真实服务、134 个动作。Playwright、Chrome DevTools 和 Excel 还实际执行了本地任务。Notion 与 Context7 只验证目录和参数解析，没有连接业务账户。
 
 另一次[第三方工具首步测试](benchmarks/README.md#external-catalogs--first-decisions-december-15-2026)共 60 次请求。原生、自动菜单、补充说明三组直接命中分别为 14/20、11/20、12/20。先检查环境或查帮助不算直接命中。本轮不执行模型提出的操作，不代表最终任务成功率。
+
+[四种菜单的整题实验](benchmarks/menus-050.md)记录首步、最终答复和多轮开销。Playground 可以切换同样的四种菜单，复制 Python 或 TypeScript 示例。
 
 [0.4.0 复测](benchmarks/selection-040.md)的三组首步直接命中分别为 15/20、11/20、15/20。把同一批 40 条命令响应交给新旧解析器，直接命中从 24 次增加到 26 次。
 

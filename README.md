@@ -112,8 +112,14 @@ Guidance uses **visible paths after aliasing**. A group note appears once in the
 | aliases | `{"findNotes": "note find"}` | Group actions under names the model knows. |
 | hints | `{"findNotes": "Find saved notes by title"}` | Replace the default 64-character summary. |
 | guidance | `{"note": "Notes are private to this room."}` | Explain one group or action. |
+| detail | `"key"` | `compact` (default) shows required flags, `full` adds all optional flags and `key` selects common switches. |
+| visible | `{"findNotes":["limit"]}` | Override the optional flags for one original tool name. An empty list hides them all. |
 | expanded | `["findNotes"]` | Show optional arguments up front. |
 | server | `"notebook"` | Keep a caller-supplied routing label on parsed calls. |
+
+Key mode selects booleans, enums and fields named query, filter, mode, scope, format, direction, range or target (case, hyphens and underscores ignored). Use `visible` or `expanded` per tool, never both for the same name. All options remain available in help and validation. Use guidance for product rules the model cannot infer.
+
+The parser accepts a missing final quote on a plain multiword string in q, query, text, body, message, title or content. A second quote, escape, flag or separator prevents this repair. A unique nearby flag spelling produces a suggestion only.
 
 Leave options out to keep the original names. Each instance represents one catalog. Use a separate instance per MCP server or build a collision-free host registry. Do not send two tools both named aru. Duplicate names and ambiguous aliases are rejected. Empty catalogs send no tools.
 
@@ -152,6 +158,8 @@ We compared three ways to expose the same tools to MiniMax M4 and DeepSeek Flash
 [Third-party MCP checks](benchmarks/README.md#third-party-server-check--2026-12-15) · Both SDKs parsed 134 actions across Playwright, Chrome DevTools, Excel, Notion and Context7. The first three also ran against isolated local fixtures.
 
 **First decisions on external tools:** In a [separate 60-request test](benchmarks/README.md#external-catalogs--first-decisions-december-15-2026), native tools gave 14/20 direct hits, the automatic menu 11/20 and a menu with application notes 12/20. A direct hit excludes preliminary lookups. No actions ran. Check argument quality alongside size.
+
+[Four menus, end to end](benchmarks/menus-050.md) · Compare first decisions, final answers and total request costs. Switch A–D in the Playground to try them locally.
 
 [0.4.0 follow-up](benchmarks/selection-040.md) · The new sample scored 15/20 native, 11/20 automatic and 15/20 guided. Replaying the same command responses with both parsers isolated two extra direct hits from parsing alone.
 

@@ -15,6 +15,7 @@ async def main():
             Path(name + ".json").write_text(json.dumps(await catalog(s)))
 asyncio.run(main())
 PY
+if [ "${1:-}" = "--menus" ]; then exec venv/bin/python "$root/benchmarks/menus.py" "${2:---check}"; fi
 if [ "${1:-}" = "--compare" ]; then
     venv/bin/python "$root/benchmarks/compare_selection.py" --live
 elif [ "${1:-}" = "--diagnose" ]; then
