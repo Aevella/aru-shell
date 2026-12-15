@@ -1,0 +1,177 @@
+# Aru Shell
+
+[English](README.md) · Python 3.10+ · TypeScript / Node.js 22+ · [MIT](LICENSE)
+
+给模型一条命令行，系统终端留在应用之外。
+
+![把 Git 工具定义转换成菜单，再解析回原函数](docs/preview.gif)
+
+把本轮允许使用的函数投影成一份命令菜单。模型知道怎么做就直接发命令，需要更多信息时再看帮助。Aru Shell 只返回原工具名和经过校验的参数，执行、审批和回执仍归你的应用。
+
+```text
+aru memory write --text '窗台的栀子开花了'
+aru memory --help
+aru memory write --help
+```
+
+第一行即可得到调用计划。后两行分别查分组签名和完整参数定义，可以独立使用。
+
+## 在本地跑一遍
+
+Python 3.10+。在源码根目录执行以下命令，安装后示例和测试都可以离线运行。
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install .
+.venv/bin/python examples/demo.py
+.venv/bin/python examples/size.py
+.venv/bin/python -m unittest discover -s tests -v
+```
+
+## TypeScript 快速接入
+
+在源码根目录运行以下命令。其他项目可以用 npm install 加上本地 tgz 的路径安装。
+
+```sh
+cd typescript
+npm ci
+npm test
+node demo.mjs
+npm pack
+```
+
+```ts
+import { ToolCLI } from "aru-shell";
+const cli = new ToolCLI([{
+  name: "findNotes", description: "按标题找笔记",
+  inputSchema: {type: "object", properties: {q: {type: "string"}}, required: ["q"]}
+}], {aliases: {findNotes: "note find"}});
+const result = cli.parse("aru note find --q '白色风车'");
+if (result.kind === "call") console.log(result.name, result.arguments);
+```
+
+TypeScript 用 cli.responsesTools 和 result.callId，帮助分支为 result.kind === "help"。使用 JSON Schema 2020-12、2019-09 或 draft-07，超出 JS 安全整数范围的 ID 请用字符串。
+
+## Python 从现有函数开始
+
+```python
+from aru_shell import ToolCLI, Call, Help, CommandError
+
+tools = [{
+    "type": "function",
+    "function": {
+        "name": "writeMemory",
+        "description": "保存一条以后希望记得的事。",
+        "parameters": {
+            "type": "object",
+            "properties": {"text": {"type": "string", "minLength": 1}},
+            "required": ["text"],
+            "additionalProperties": False,
+        },
+    },
+}]
+cli = ToolCLI(tools, aliases={"writeMemory": "memory write"})
+print(cli.menu)
+# memory write --text string · 保存一条以后希望记得的事。
+call = cli.parse("aru memory write --text '窗台的栀子开花了'")
+assert call == Call("writeMemory", {"text": "窗台的栀子开花了"})
+```
+
+最少只需要 `ToolCLI(tools)`，命令保留原名。用 `aliases` 给动作分组，`hints` 覆盖默认截短的描述，`expanded=["writeMemory"]` 把常用动作的可选参数也放在首屏。菜单按命令排序。空目录生成空工具列表。重名和有歧义的配置会在创建时失败，名称含特殊字符或以独立的 aru 开头时请指定别名。
+
+## 接入一轮对话
+
+- Chat Completions 风格的函数数组用 `cli.tools`，Responses 风格用 `cli.responses_tools`。输入支持这两种风格的函数声明及 MCP 的 name / description / inputSchema 字典。仅支持函数工具，内建搜索等特殊工具需由宿主单独处理。
+- 将模型返回的单条函数调用字典传给 `cli.parse`。SDK 对象请先转为字典。流式输出请先收齐参数。也可以直接传入命令字符串或只有 command 字段的字典。
+- MCP 每个实例对应一个服务，用 `server="notebook"` 标记来源，Call 会带回这个标记。库不建立连接，也不自动合并多个服务的同名工具。
+
+假设宿主提供了按当前权限检查并执行的 dispatch 函数，可以这样处理一次调用。
+
+```python
+def handle(cli, raw, dispatch):
+    try:
+        result = cli.parse(raw)
+    except CommandError as error:
+        return {"error": str(error)}
+    if isinstance(result, Help):
+        return {"help": result.text}
+    return dispatch(result.server, result.name, result.arguments)
+```
+
+由宿主把上面的返回值作为原 aru 调用的结果送回模型。使用原始调用 ID 配对，解析成功时也可以取 result.call_id。对错误信息按业务需要脱敏。只传入已准入的可信工具定义，每轮使用同一个目录快照解析回复。涉及撤权、服务切换或写操作时，宿主须重新核对当前目标及权限。不要把命令字符串交给系统 shell。
+
+## 参数约定
+
+- 一次一条，开头的 aru 可省略。参数支持 `--id 001` 或 `--id=001`。明确的字符串字段保留前导零。以双横线开头的字符串请用等号。
+- 用单引号保护空格和嵌套 JSON，例如 `--tags '["春天","植物"]'`。布尔值使用 true / false。类型不确定的字段按 JSON 读取。
+- 对联合类型、带特殊字符的字段名和复杂嵌套，直接传完整对象，例如 `aru memory write {"text":"I'm home"}`。重复字段会被拒绝。额外字段遵循原始 JSON Schema 的 additionalProperties。
+- 根输入为对象。默认按 JSON Schema 2020-12 校验，支持本地引用，不从网络加载外部引用。format 注解不作为业务校验。描述与 schema 可能含敏感内容，发送给模型前应先筛查。
+
+## 什么时候值得试
+
+运行 examples/size.py 比较一组相同结构的合成函数。数字为紧凑 JSON 的 UTF-8 字节数，包含包装工具本身。
+
+| 函数数 | 原生 | 命令菜单 |
+|---:|---:|---:|
+| 1 | 245 | 449 |
+| 2 | 489 | 503 |
+| 5 | 1,221 | 665 |
+| 20 | 4,901 | 1,495 |
+| 100 | 24,581 | 5,975 |
+
+少量简单函数直接发送可能更小。使用真实工具时，请对同一批任务分别记录首包、包含帮助和重试的整轮用量、缓存命中、延迟及最终状态。这里没有测模型调用质量或账单，也不能把 Aru 客户端的实验结果套用到本库。
+
+独立的 Python 实现，灵感来自 Aru 的精简命令实验。采用 [MIT 许可](LICENSE)。
+
+## 真实 MCP 目录复测
+
+2026-12-15，使用默认菜单，未配置别名或人工摘要。每个服务分别投影一次。数字为紧凑 JSON 在 tiktoken 0.14.0 的 o200k_base 编码下的 token 数，包含包装工具。原生侧按 function 工具发送 name、description、parameters，不含 MCP 注解和输出 schema。
+
+| 来源 | 动作 | 原生 | Aru Shell | 减少 |
+|---|---:|---:|---:|---:|
+| [Git 快照](https://github.com/modelcontextprotocol/servers/blob/172e0d52ae4add9ce7bbade3bfa842fce34157ce/src/git/tests/snapshots/list_tools.json) | 14 | 1,951 | 385 | 80.3% |
+| [Filesystem 2.4.3](https://www.npmjs.com/package/@modelcontextprotocol/server-filesystem/v/2.4.3) | 16 | 3,068 | 473 | 84.6% |
+| [Memory 2.2.3](https://www.npmjs.com/package/@modelcontextprotocol/server-memory/v/2.2.3) | 9 | 1,816 | 279 | 84.6% |
+
+39 个帮助页还原的参数定义全部与源目录相同。9 条手写命令校验了目标与参数，3 条缺少必填字段的命令均被拒绝。未调用模型、未执行实际动作，不代表模型自己选择命令的成功率或整轮节省。
+
+复测需安装 Node.js、npm、uv、curl，可联网下载依赖和分词表。在项目根目录用全新的临时目录运行，结束后可移除该临时目录。
+
+```sh
+BUILD_SCRATCH_ROOT="$(mktemp -d)" sh benchmarks/run.sh
+```
+
+## 双模型配对实验
+
+从源码目录运行 `BUILD_SCRATCH_ROOT="$(mktemp -d)" sh benchmarks/run.sh --live`，在本地终端隐藏输入 MiniMax 中国站订阅密钥。仅在愿意消耗订阅额度时使用 --live。测试会向 api.minimax.cn 发送合成题目、公开工具定义与模拟回执，调用 MiniMax-M4 和 DeepSeek-Flash。每题每模式最多 6 次模型请求，共最多 72 次。默认不加 --live 只做目录复测。
+
+[题目和评分](benchmarks/scenarios.py) · [配对流程](benchmarks/paired.py)
+
+两种模式共用原始工具目录，每次新建独立状态。每个模型各做三道题，每题分别使用原生工具与默认命令菜单，按模型和题号交替先后。模型不接收另一组结果或标准答案。每组仅一次，题面明确动作和顺序，考察执行，不考察自发探索。
+
+- Git 要按要求查最近两条提交、读目标差异并说对时间变化。
+- 文件题要先读出口令，原件移走，目标内容正确，同名草稿不变。
+- 记忆题要先读出喜欢的花，观察只能加给正确的人。
+
+只模拟作答相关的动作子集，其他操作返回不可用。没有真实文件读写、Git 操作或记忆服务写入。评分依据最终状态、调用顺序与答案关键词。达到请求上限仍未作答计失败。统计 first 为首包输入，inputs 和 outputs 为所有请求累计，cached 缺失时为 null，calls 包括查帮助和参数错误。服务端缓存、采样未控制。
+
+### 2026-12-15 首次配对结果
+
+[12 条逐题统计](benchmarks/paired-20261215.jsonl)来自真实模型响应，使用默认菜单，无手写别名或提示。以下每行合计三题，输入与输出均为服务端返回的 token 数。
+
+| 模型 | 模式 | 通过 | 首包合计 | 整轮输入 | 输出 | 请求 | 工具调用 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| MiniMax-M4 | 原生 | 3/3 | 9,115 | 32,399 | 610 | 10 | 8 |
+| MiniMax-M4 | Shell | 3/3 | 2,432 | 9,753 | 707 | 10 | 8 |
+| DeepSeek-Flash | 原生 | 3/3 | 8,668 | 31,122 | 761 | 10 | 9 |
+| DeepSeek-Flash | Shell | 3/3 | 2,071 | 9,948 | 936 | 11 | 10 |
+
+六对任务全部通过，命令组没有查帮助。两组均未记录工具错误。累计输入由 63,521 降到 19,701（减少 69.0%），输出由 1,371 增到 1,643。DeepSeek 在命令版文件题里移动后又调用两次目录列表，多了一次模型请求。记忆题里它用 read_graph 读取了整个模拟图谱，原生组用 open_nodes。测试库只有两个人，不能据此推断大库的读取开销。
+
+DeepSeek 命令版 Git 题缓存数据不全。仅合计缓存信息齐全的五对任务，未命中输入从 17,079 降至 4,493。未计算费用。每个组合只跑了一遍，这组数据不能证明两种模式的普遍成功率相同。
+
+### 提醒：工具回执也会占上下文
+
+上面的实测使用 Python 版。为检查跨语言行为和读取范围，另做了一轮离线回放。把模拟图谱扩大到 1,002 人后，整图和指定人两种读法分别返回 87,173 和 101 字节。这个差距来自模拟数据的规模，不代表模型每次都会选整图。
+
+用 [--cross](benchmarks/README.md) 可复测两种语言在三套目录上的菜单、帮助、参数和失败路径。跨语言回放使用固定命令，不再调用模型。

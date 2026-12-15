@@ -21,5 +21,6 @@ uv pip install --quiet --python venv/bin/python wheels/*.whl
 venv/bin/python -m unittest discover -s tests
 venv/bin/python "$root/examples/demo.py"
 venv/bin/python "$root/examples/size.py"
+venv/bin/python "$root/scripts/doc_examples.py" "$root"
 mkdir -p "$root/dist"
 cp wheels/*.whl ts/*.tgz "$root/dist/"

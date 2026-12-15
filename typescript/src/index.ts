@@ -99,14 +99,14 @@ export class ToolCLI {
 
   get responsesTools() {
     return !this.menu ? [] : [{
-      type: "function" as const, name: "aru", description: intro + this.menu, strict: true,
+      type: "function" as const, name: "aru", description: intro + this.menu,
       parameters: {type: "object", properties: {command: {type: "string"}},
         required: ["command"], additionalProperties: false}
     }];
   }
 
   get tools() {
-    return this.responsesTools.map(({type, strict: _, ...fn}) => ({type, function: fn}));
+    return this.responsesTools.map(({type, ...fn}) => ({type, function: fn}));
   }
 
   #help(path: string) {
