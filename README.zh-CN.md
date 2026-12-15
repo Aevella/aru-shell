@@ -121,9 +121,7 @@ def handle(cli, raw, dispatch):
 
 ## 写法可以宽容，意图要认准
 
-如果几种写法只能还原成同一个动作、同一个目标和同一组参数，解析器就应该接住。真有歧义时，指出哪个地方有几种解释，给出下一步能用的写法。少写一对引号和有两份同名文件要删，是两件完全不同的事。
-
-举个我们自己还没做好的例子。[本地复现](benchmarks/README.md#follow-up-on-the-seven-rejected-inputs)时，Aru Shell 0.3.0 把 `--query useMemo dependency array` 里的 `dependency` 当成了未知参数。这里明明只收一个搜索字符串，理想情况下就该把整句话收下。**当前版本仍需加引号**，写成 `--query 'useMemo dependency array'`，或者传完整 JSON。目标核对、权限检查和执行确认仍由接入方负责。
+比如《夜航清单》的文件编号是字符串 `001`。模型写 `aru files read --id 001` 或 `aru files read --id=001`，解析器都能认出同一个编号，连开头的两个零也会保留。可如果模型要删除《夜航清单》，房间里又有两份同名文件，应用就该列出各自的路径，问清楚要删哪一份。
 
 ## 参数约定
 
