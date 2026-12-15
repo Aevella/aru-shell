@@ -17,7 +17,7 @@ In Aru, a chat app, even a casual greeting could carry instructions for dozens o
 We borrowed an interaction models already know. Keep a short menu in sight. Let them look up the long version when they need it.
 
 ```text
-aru note find --q 'white windmill'    ← ready to call
+aru note find --q white windmill      ← ready to call
 aru note --help                       ← group signatures
 aru note find --help                  ← original description and schema
 ```
@@ -124,7 +124,9 @@ For a tool with a string ID, `aru files read --id 001` and `aru files read --id=
 ### Input rules
 
 - Send one action per call. The leading `aru` is optional. String flags preserve leading zeros. Use `--id=--help` for literal values beginning with two dashes.
-- Quote spaces. For arrays or objects use single-quoted JSON such as `--tags '["red","blue"]'`. Use JSON booleans and numbers.
+- String flags accept phrases up to the next bare flag. For example, `--query useMemo dependency array --limit 3` preserves the whole search phrase. Quote literal flags, separators, or text that spans lines. Unclosed quotes are errors.
+- Exact flag names win. Otherwise, case, hyphens and underscores can vary when exactly one declared field matches. If the schema has both `pageID` and `page_id`, use an exact spelling. Duplicate flags, including aliases, are rejected. Action paths and JSON keys stay exact.
+- Use JSON numbers, booleans, arrays and objects. Both `--tags ["red", "blue"]` and `--tags '["red","blue"]'` work.
 - For nested schemas, union types or awkward quoting, send a full object such as `aru note find {"q":"AA's notes"}`. Duplicate fields are rejected. Extra JSON properties follow the original schema.
 - Use self-contained object schemas with local references. Both versions default to JSON Schema 2020-12. TypeScript also supports 2019-09 and draft-07. Avoid unsafe integers in JS. Use string IDs. Format annotations do not replace application checks.
 

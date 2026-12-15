@@ -29,14 +29,14 @@ async def check(session, bundle, name):
         return "\n".join(p.text for p in response.content if p.type == "text")
 
     if name == "notion":
-        resolve("API-post-search --query '白色 风车' --page_size 7", {"query":"白色 风车","page_size":7})
+        resolve("API-post-search --query 白色 风车 --pageSize 7", {"query":"白色 风车","page_size":7})
         resolve("API-get-user --user_id 00000000-0000-4000-8000-000000000001",
                 {"user_id":"00000000-0000-4000-8000-000000000001"})
     elif name == "context7":
-        resolve("resolve-library-id --libraryName react --query 'use state'",
+        resolve("resolve-library-id --library-name react --query use state",
                 {"libraryName":"react","query":"use state"})
-        resolve("query-docs --libraryId /facebook/react --query 'use state'",
-                {"libraryId":"/facebook/react","query":"use state"})
+        resolve("query-docs --query useMemo dependency array --library_id /facebook/react",
+                {"libraryId":"/facebook/react","query":"useMemo dependency array"})
     elif name == "excel":
         with tempfile.TemporaryDirectory(dir=Path.cwd() / "books") as directory:
             path = str(Path(directory) / "账本 01.xlsx")
@@ -45,7 +45,7 @@ async def check(session, bundle, name):
             await run(f"""create_workbook --path '{path}' --sheets '["夜航"]'""",
                       {"path":path, "sheets":[sheet]})
             rows = [["编号", "票价", "已付"], ["001", 320, True], ["002", 280, False]]
-            await run(f"""write_range --path '{path}' --sheet 夜航 --at A1 --rows '{json.dumps(rows,ensure_ascii=False)}'""",
+            await run(f"""write_range --path '{path}' --sheet 夜航 --at A1 --rows {json.dumps(rows,ensure_ascii=False)}""",
                       dict(common, at="A1", rows=rows))
             receipt = await run("read_range " + json.dumps(dict(common, range="A1:C3")), dict(common, range="A1:C3"))
             assert "001" in receipt and "280" in receipt
@@ -83,7 +83,7 @@ async def check(session, bundle, name):
                 match = re.search(r"(?m)^(\d+): about:blank", pages)
                 assert match, "No fresh tab in isolated browser"
                 page = int(match[1])
-                await run(f"navigate_page --pageId {page} --type url --url {url}",
+                await run(f"navigate_page --page-id {page} --type url --url {url}",
                           dict(pageId=page, type="url", url=url))
                 snapshot = await run(f"take_snapshot --pageId {page}", dict(pageId=page))
             assert marker in snapshot, "Snapshot did not include random page marker"

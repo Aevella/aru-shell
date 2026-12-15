@@ -21,7 +21,7 @@ interface Entry {
 
 const word = /^[\p{L}\p{N}_][\p{L}\p{N}_.-]*$/u;
 const intro = "One command: aru <action> --key value or aru <action> {JSON object}. " +
-  "Quote strings with spaces. Single-quote JSON arrays/objects in flags. " +
+  "Text may contain spaces. Quote literal flags. Arrays/objects use JSON. " +
   "[…] optional fields. Use aru <group or action> --help if needed.\n";
 
 function signature(schema: Schema, full: boolean) {

@@ -122,7 +122,7 @@ class ToolCLI:
             "type": "function", "name": "aru",
             "description": (
                 "One command: aru <action> --key value or aru <action> {JSON object}. "
-                "Quote strings with spaces. Single-quote JSON arrays/objects in flags. "
+                "Text may contain spaces. Quote literal flags. Arrays/objects use JSON. "
                 "[…] optional fields. Use aru <group or action> --help if needed.\n" + self.menu
             ),
             "parameters": {"type": "object", "properties": {"command": {"type": "string"}},
@@ -143,15 +143,16 @@ class ToolCLI:
 
     def parse(self, raw) -> Call | Help:
         text, call_id = unpack(raw)
-        parts = text.strip().split(None, 1)
-        if parts and parts[0] == "aru":
-            parts = parts[1].split(None, 1) if len(parts) == 2 else []
+        # Split the route only. Separators inside a flag value are user data.
+        tail = re.sub(r"^aru(?:\s+|$)", "", text.strip(), count=1)
         words = []
-        while parts and _WORD.fullmatch(parts[0]):
-            words.append(parts[0])
-            parts = parts[1].split(None, 1) if len(parts) == 2 else []
+        while tail:
+            word = re.match(r"\S+", tail)
+            if not word or not _WORD.fullmatch(word[0]):
+                break
+            words.append(word[0])
+            tail = tail[word.end():].lstrip()
         path = " ".join(words)
-        tail = " ".join(parts)
         if tail == "--help" or (not tail and path not in self._routes):
             return Help(self._help(path), call_id)
         if path not in self._routes:

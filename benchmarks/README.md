@@ -1,5 +1,7 @@
 # Benchmark notes
 
+Recorded model results used the 0.3.0 parser and prompt. Version 0.4.0 accepts unquoted phrases and unique flag aliases and updates the menu instructions. Re-running the scripts measures the current version. The older scores have not been recomputed.
+
 Run from the repository root with curl, Node.js 22+, npm and uv installed. Use a new disposable directory for each run. Setup downloads dependencies, a pinned Git schema snapshot and the o200k_base vocabulary. Filesystem and Memory run locally against an empty directory for tools/list only.
 
 ```sh

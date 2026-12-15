@@ -4,7 +4,7 @@ Download the standalone HTML from the release assets, or build it from a checkou
 
 1. Paste a function array, one function tool, an MCP tools/list result or a JSON-RPC envelope containing result.tools.
 2. Choose **Tune menu** to edit aliases, descriptions, action guidance, group notes and optional flags. Copy the configuration as JSON. In Python, pass the decoded dictionary as keyword arguments. In TypeScript, use it as the second argument.
-3. Select any green command to open its help. Try a command in the input to see the original function name and arguments. The parser does not run the function.
+3. Select any green command to open its help. In the sample, try `aru memory search --query white windmill --limit 3` in the input to see the original function name and arguments. The parser does not run the function.
 4. Compare the generated menu with **Tool payload**. The estimate tokenizes both compact function arrays with o200k_base. Native tools are normalized to name, description and parameters. The numbers exclude messages, provider overhead, tool receipts and follow-up requests.
 
 ## Build

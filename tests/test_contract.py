@@ -32,3 +32,20 @@ class SharedContract(TestCase):
         self.assertEqual(cli.parse("note save --id 001").arguments, {"id": "001"})
         with self.assertRaises(ValueError):
             ToolCLI(fixture["tools"], guidance={"saveNote": "hidden"}, **options)
+
+    def test_unique_aliases_preserve_exact_spelling_and_values(self):
+        schema = {"type": "object", "properties": {
+            name: {"type": "string"} for name in ["libraryId", "pageID", "page_id", "query"]}}
+        cli = ToolCLI([{"name": "find", "inputSchema": schema}])
+        for key in ["libraryId", "library-id", "library_id", "LIBRARYID"]:
+            with self.subTest(key=key):
+                self.assertEqual(cli.parse(f"find --query useMemo dependency array --{key} 001").arguments,
+                                 {"query": "useMemo dependency array", "libraryId": "001"})
+        self.assertEqual(cli.parse("find --pageID 001 --page_id 002").arguments,
+                         {"pageID": "001", "page_id": "002"})
+        with self.assertRaisesRegex(CommandError, "Ambiguous.*pageID.*page_id"):
+            cli.parse("find --page-id 001")
+        with self.assertRaisesRegex(CommandError, "Repeated.*libraryId"):
+            cli.parse("find --library-id A --libraryId B")
+        with self.assertRaisesRegex(CommandError, "Unclosed quote in --query"):
+            cli.parse("find --query 'open --libraryId X")

@@ -1,7 +1,7 @@
 """One command per call. No expansion, pipes or process execution."""
 import json
 import math
-import shlex
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -70,33 +70,122 @@ def unpack(raw):
     return body["command"], call_id
 
 
+_SPACE = " \t\r\n"
+_FLAG = re.compile(r"--([^=\s]+)(=?)")
+_ALIAS = re.compile(r"[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*")
+
+
+def _resolve(key, props):
+    if key in props:
+        return key
+
+    def fold(name):
+        return re.sub("[-_]", "", name).lower() if _ALIAS.fullmatch(name) else None
+
+    ref = fold(key)
+    candidates = [name for name in props if ref and fold(name) == ref]
+    if len(candidates) == 1:
+        return candidates[0]
+    kind = "Ambiguous" if candidates else "Unknown"
+    options = ", ".join("--" + k for k in candidates or props)
+    raise CommandError(f"{kind} flag --{key}. Available: {options or 'use a JSON object'}.")
+
+
+def _string(field):
+    if not isinstance(field, dict):
+        return False
+    kind = field.get("type")
+    return kind == "string" or (kind is None and bool(field.get("enum"))
+                                and all(isinstance(v, str) for v in field["enum"]))
+
+
+def _value(text, start, key, string):
+    """Read to the next bare flag, retaining original whitespace and JSON syntax."""
+    i = start
+    out = []
+    quote = ""
+    raw_json = not string and text.startswith(("[", "{"), start)
+    protected = text.startswith(("'", '"'), start)
+    operator = False
+    while i < len(text):
+        c = text[i]
+        if not quote and c in _SPACE:
+            gap = i
+            while i < len(text) and text[i] in _SPACE:
+                i += 1
+            if i == len(text) or text.startswith("--", i):
+                break
+            if not raw_json:
+                if not string or protected:
+                    raise CommandError(f"Unexpected text after --{key}. Use one value per flag.")
+                if operator or "\n" in text[gap:i] or "\r" in text[gap:i] or text[i] in ";|&":
+                    raise CommandError(f"Quote --{key} to include separators. Send one command per call.")
+                if text[i] == "-" and i + 1 < len(text) and text[i+1].isalpha():
+                    raise CommandError(f"Use --name for flags or quote all of --{key}.")
+            out.append(text[gap:i])
+            continue
+        if c == "\\" and quote != "'":
+            i += 1
+            if i == len(text):
+                raise CommandError(f"Dangling escape in --{key}. Use a JSON object.")
+            if quote and text[i] not in ('"', "\\"):
+                out.append("\\")
+            out.append(text[i])
+        elif quote:
+            if c == quote:
+                quote = ""
+            else:
+                out.append(c)
+        elif c == "'" and i > start and text[i-1].isalnum() and text[i+1:i+2].isalnum():
+            out.append(c)
+        elif c in ("'", '"'):
+            quote = c
+        else:
+            operator = operator or c in ";|&"
+            out.append(c)
+        i += 1
+    if quote:
+        raise CommandError(f"Unclosed quote in --{key}. Close it or pass a JSON object.")
+    value = text[start:i].rstrip(_SPACE) if raw_json else "".join(out)
+    if string:
+        return value, i
+    try:
+        return decode(value), i
+    except CommandError as exc:
+        raise CommandError(f"--{key}: {exc}") from exc
+
+
 def arguments(tail, schema):
     if tail.startswith("{"):
         return decode(tail)
-    try:
-        words = shlex.split(tail)
-    except ValueError as exc:
-        raise CommandError("Unclosed quote. You can also pass a JSON object.") from exc
-    if len(words) == 1 and words[0].startswith("{"):
-        return decode(words[0])
+    if tail.startswith(("'", '"')):
+        value, end = _value(tail, 0, "arguments", True)
+        if end == len(tail) and value.startswith("{"):
+            return decode(value)
+        raise CommandError("Expected flags or a JSON object.")
     props = schema.get("properties", {})
     result = {}
-    it = iter(words)
-    for flag in it:
-        key, sep, value = flag[2:].partition("=")
-        if not flag.startswith("--") or key not in props:
-            raise CommandError(f"Unknown flag {flag!r}. Available fields: {', '.join(props)}.")
+    i = 0
+    while i < len(tail):
+        flag = _FLAG.match(tail, i)
+        if not flag:
+            raise CommandError("Expected --name value or a JSON object.")
+        key = _resolve(flag[1], props)
         if key in result:
             raise CommandError(f"Repeated --{key}. Supply it once.")
-        if not sep:
-            value = next(it, None)
-            if value is None or value.startswith("--"):
+        i = flag.end()
+        if not flag[2]:
+            while i < len(tail) and tail[i] in _SPACE:
+                i += 1
+            if i == len(tail) or tail.startswith("--", i):
                 raise CommandError(f"Missing --{key} value. Use --{key}=VALUE for leading dashes.")
-        field = props[key]
-        kind = field.get("type") if isinstance(field, dict) else None
-        if kind == "string" or (isinstance(field, dict) and kind is None and
-                                field.get("enum") and all(isinstance(v, str) for v in field["enum"])):
-            result[key] = value
-        else:
-            result[key] = decode(value)
+        elif i < len(tail) and tail[i] in _SPACE:
+            # An explicit empty string must not absorb the following word.
+            while i < len(tail) and tail[i] in _SPACE:
+                i += 1
+            if not tail.startswith("--", i) or not _string(props[key]):
+                raise CommandError(f"Expected --{key}=VALUE or --{key} VALUE.")
+            result[key] = ""
+            continue
+        result[key], i = _value(tail, i, key, _string(props[key]))
     return result

@@ -49,3 +49,15 @@ test("scope product guidance to visible command paths", () => {
   assert.deepEqual(menu.parse("note save --id 001").arguments, {id:"001"});
   assert.throws(() => new ToolCLI(fixture.tools, {...fixture.options, guidance:{saveNote:"hidden"}}));
 });
+test("resolve unique aliases, keep exact names and reject collisions", () => {
+  const properties = Object.fromEntries(["libraryId","pageID","page_id","query"].map(k=>[k,{type:"string"}]));
+  const menu = new ToolCLI([{name:"find",inputSchema:{type:"object",properties}}]);
+  for (const key of ["libraryId","library-id","library_id","LIBRARYID"]) {
+    assert.deepEqual(menu.parse("find --query useMemo dependency array --"+key+" 001").arguments,
+      {query:"useMemo dependency array", libraryId:"001"});
+  }
+  assert.deepEqual(menu.parse("find --pageID 001 --page_id 002").arguments,{pageID:"001",page_id:"002"});
+  assert.throws(()=>menu.parse("find --page-id 001"), /Ambiguous.*pageID.*page_id/);
+  assert.throws(()=>menu.parse("find --library-id A --libraryId B"), /Repeated.*libraryId/);
+  assert.throws(()=>menu.parse("find --query 'open --libraryId X"), /Unclosed quote in --query/);
+});
