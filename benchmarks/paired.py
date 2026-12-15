@@ -1,4 +1,6 @@
 """Explicit live study via MiniMax CN. No prompts, keys or response text saved."""
+import time
+from discovery import Discovery, order
 import getpass
 import json
 import sys
@@ -37,13 +39,17 @@ def trial(server, mode, model, key):
     cli = ToolCLI(rows, server=server)
     native = [{"type": "function", "function": {"name": t["name"], "description": t["description"],
                                                 "parameters": t["inputSchema"]}} for t in rows]
+    discovery = Discovery(native)
     world = World(server)
     messages = [{"role": "system", "content": "使用提供的工具完成任务。按要求的顺序执行，操作后直接简短答复。时间用 HH:MM。"},
                 {"role": "user", "content": QUESTIONS[server]}]
     result = dict(model=model, task=server, mode=mode, first=0, inputs=0, outputs=0,
-                  calls=[], errors=0, passed=False, cached=0)
+                  calls=[], errors=0, passed=False, cached=0, receipt_bytes=0)
+    start = time.monotonic()
     for turn in range(1, 7):
-        msg, usage = request(key, model, messages, native if mode == "native" else cli.tools)
+        catalog = discovery.tools() if mode == "deferred" else native if mode == "native" else cli.tools
+        visible = {t["function"]["name"] for t in catalog}
+        msg, usage = request(key, model, messages, catalog)
         result["requests"] = turn
         result["inputs"] += usage["prompt_tokens"]
         result["outputs"] += usage["completion_tokens"]
@@ -58,12 +64,17 @@ def trial(server, mode, model, key):
         for raw in msg["tool_calls"]:
             label = "invalid"
             try:
-                if mode == "native":
+                if mode != "shell":
                     fn = raw["function"]
                     args = json.loads(fn["arguments"])
-                    validate(args, schemas[fn["name"]])
+                    if fn["name"] not in visible:
+                        raise ValueError("Tool unavailable. Use the current catalog.")
                     label = fn["name"]
-                    reply = world.run(label, args)
+                    if label == "prepare_tools":
+                        reply = discovery.load(args)
+                    else:
+                        validate(args, schemas[label])
+                        reply = world.run(label, args)
                 else:
                     parsed = cli.parse(raw)
                     if isinstance(parsed, Help):
@@ -75,18 +86,22 @@ def trial(server, mode, model, key):
                 reply = {"error": str(exc)[:500]}
             result["errors"] += int(isinstance(reply, dict) and "error" in reply)
             result["calls"].append(label)
-            messages.append(dict(role="tool", tool_call_id=raw["id"], content=json.dumps(reply, ensure_ascii=False)))
+            receipt = json.dumps(reply, ensure_ascii=False)
+            result["receipt_bytes"] += len(receipt.encode())
+            messages.append(dict(role="tool", tool_call_id=raw["id"], content=receipt))
+    result["elapsed_ms"] = round((time.monotonic() - start) * 1000)
     return result
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] != ["--live"]:
-        sys.exit("Use --live to authorize up to 72 provider requests.")
+    if sys.argv[1:] not in (["--live"], ["--three"]):
+        sys.exit("Use --live to authorize up to 72 requests or --three for up to 108.")
     key = getpass.getpass("MiniMax CN key: ") if sys.stdin.isatty() else sys.stdin.readline().strip()
     if not key:
         sys.exit("No API key supplied.")
     for i, model in enumerate(["MiniMax-M4", "DeepSeek-Flash"]):
         for j, server in enumerate(QUESTIONS):
             modes = ["native", "shell"]
-            for mode in (modes[::-1] if (i+j)%2 else modes):
+            schedule = order(i, j) if sys.argv[1] == "--three" else (modes[::-1] if (i+j)%2 else modes)
+            for mode in schedule:
                 print(json.dumps(trial(server, mode, model, key)), flush=True)
