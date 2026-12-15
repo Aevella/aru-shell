@@ -18,6 +18,6 @@ else console.log(result.name, result.arguments);
 
 Use cli.tools for Chat Completions or cli.responsesTools for Responses. Pass a complete function call, command string or {command} object to parse. Return help and sanitized CommandError messages locally. Match results using callId. Only the host can authorize and run the resolved action.
 
-Use trusted JSON Schema object definitions with local references. Names must be unique. Use aliases for grouping, hints for short descriptions and expanded for actions that should show optional arguments. Commands are plain data. Never execute them in a system shell.
+Use trusted JSON Schema object definitions with local references. Names must be unique. Use aliases for grouping, hints for short descriptions guidance for application rules keyed by visible command or group, and expanded for actions that should show optional arguments. Commands are plain data. Never execute them in a system shell.
 
 MIT · Aru Shell contributors

@@ -1,10 +1,12 @@
-# Aru Shell
+# <img src="docs/mark.svg" width="36" alt=""> Aru Shell
 
-[English](README.md) · Python 3.10+ · TypeScript / Node.js 22+ · [MIT](LICENSE)
+[English](README.md) · [Playground](playground/README.md) · Python 3.10+ · TypeScript / Node.js 22+ · [MIT](LICENSE)
 
 给模型一条命令行，系统终端留在应用之外。
 
-![把 Git 工具定义转换成菜单，再解析回原函数](docs/preview.gif)
+[![本地试用工具定义、定制菜单和检查参数](docs/playground-zh.png)](playground/README.md)
+
+**试试 Playground。** 打开单文件 HTML，粘贴工具列表，点绿色的命令名查看帮助。在「定制菜单」里修改别名、用途和分组说明，直接复制配置。所有处理留在浏览器里。要从源码构建，先在项目根目录执行 `(cd typescript && npm ci) && (cd playground && npm ci && npm run build)`，再打开 playground/dist/index.html。
 
 把本轮允许使用的函数投影成一份命令菜单。模型知道怎么做就直接发命令，需要更多信息时再看帮助。Aru Shell 只返回原工具名和经过校验的参数，执行、审批和回执仍归你的应用。
 
@@ -79,6 +81,23 @@ assert call == Call("writeMemory", {"text": "窗台的栀子开花了"})
 
 最少只需要 `ToolCLI(tools)`，命令保留原名。用 `aliases` 给动作分组，`hints` 覆盖默认截短的描述，`expanded=["writeMemory"]` 把常用动作的可选参数也放在首屏。菜单按命令排序。空目录生成空工具列表。重名和有歧义的配置会在创建时失败，名称含特殊字符或以独立的 aru 开头时请指定别名。
 
+## 模型已经会的，借来用。只有应用知道的，讲给它听。
+
+模型能猜到 write 是写入，却不知道你的应用每轮会带上条目记忆，日记要主动翻阅。这种会影响选择的差别，值得放进菜单。
+
+```python
+from aru_shell import ToolCLI
+
+catalog = [{"name": name, "inputSchema": {"type": "object",
+            "properties": {"text": {"type": "string"}}, "required": ["text"]}}
+           for name in ["saveFact", "writeDiary"]]
+cli = ToolCLI(catalog, aliases={"saveFact": "memory write", "writeDiary": "diary write"},
+              guidance={"memory": "每轮带入，适合稳定的重要事实。", "diary": "按需翻阅，适合记下当天经历。"})
+print(cli.menu)
+```
+
+两种语言都支持 guidance。键名用设置别名后的可见路径，例如 memory 或 memory write。分组说明只在常驻菜单里出现一次，查帮助时跟随相关分组和动作。传入不可见路径会报错，按本轮获准的目录提供配置即可。
+
 ## 接入一轮对话
 
 - Chat Completions 风格的函数数组用 `cli.tools`，Responses 风格用 `cli.responses_tools`。输入支持这两种风格的函数声明及 MCP 的 name / description / inputSchema 字典。仅支持函数工具，内建搜索等特殊工具需由宿主单独处理。
@@ -106,6 +125,21 @@ def handle(cli, raw, dispatch):
 - 用单引号保护空格和嵌套 JSON，例如 `--tags '["春天","植物"]'`。布尔值使用 true / false。类型不确定的字段按 JSON 读取。
 - 对联合类型、带特殊字符的字段名和复杂嵌套，直接传完整对象，例如 `aru memory write {"text":"I'm home"}`。重复字段会被拒绝。额外字段遵循原始 JSON Schema 的 additionalProperties。
 - 根输入为对象。默认按 JSON Schema 2020-12 校验，支持本地引用，不从网络加载外部引用。format 注解不作为业务校验。描述与 schema 可能含敏感内容，发送给模型前应先筛查。
+
+## 三方案实测
+
+MiniMax M4 和 DeepSeek Flash 各做 Git、文件、记忆三道题，每题轮换三种入口的先后顺序。模型真实请求，工具使用隔离的模拟环境。按需组可以一次展开多个工具，命令组不加手写别名或用途提示。
+
+| 每种模式各 6 题 | 原生 | 按需展开 | Aru Shell |
+|---|---:|---:|---:|
+| 通过 | 6/6 | 6/6 | 6/6 |
+| 首包输入合计 | 17,918 | 4,032 | 4,508 |
+| 累计输入 | 76,473 | 40,319 | 25,318 |
+| 累计输出 | 1,840 | 2,021 | 2,601 |
+| 请求次数 | 23 | 27 | 24 |
+| 累计耗时 | 29.82 秒 | 37.05 秒 | 37.47 秒 |
+
+这轮按需组首包最小，原生组最快。命令组累计输入比原生少 66.9%，输出最多。每个组合仅跑一次，未控制缓存和采样，不能换算成固定的费用降幅。[18 组原始统计](benchmarks/three-20261215.jsonl) · [复现说明](benchmarks/README.md)
 
 ## 什么时候值得试
 
@@ -175,3 +209,5 @@ DeepSeek 命令版 Git 题缓存数据不全。仅合计缓存信息齐全的五
 上面的实测使用 Python 版。为检查跨语言行为和读取范围，另做了一轮离线回放。把模拟图谱扩大到 1,002 人后，整图和指定人两种读法分别返回 87,173 和 101 字节。这个差距来自模拟数据的规模，不代表模型每次都会选整图。
 
 用 [--cross](benchmarks/README.md) 可复测两种语言在三套目录上的菜单、帮助、参数和失败路径。跨语言回放使用固定命令，不再调用模型。
+
+[开发故事（英文）](docs/story.md) · [参与贡献](CONTRIBUTING.md) · [安全反馈](SECURITY.md)

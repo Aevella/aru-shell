@@ -1,14 +1,16 @@
-# Aru Shell
+# <img src="docs/mark.svg" width="36" alt=""> Aru Shell
 
 **Give a model a command line without giving it a system shell.**
 
-[简体中文](README.zh-CN.md) · [Python](#python) · [TypeScript](#typescript) · [Benchmarks](#what-we-measured) · [MIT](LICENSE)
+[简体中文](README.zh-CN.md) · [Playground](playground/README.md) · [Python](#python) · [TypeScript](#typescript) · [Benchmarks](#what-we-measured) · [MIT](LICENSE)
 
 Aru Shell turns a catalog of functions into one tool called `aru`. The model sees every admitted action, calls familiar ones directly and asks for details with `--help`. Your application gets the original function name and validated arguments.
 
-![A Git MCP tool definition becomes a short command. Parsing it returns git_show with the original repo_path and revision.](docs/preview.gif)
+[![Try a local tool catalog and see the menu and validated call side by side](docs/playground.png)](playground/README.md)
 
-## Why this exists
+**[Try the offline Playground](playground/README.md)** · Paste trusted schemas, compare token estimates and edit the names your model sees. No API key required.
+
+## How it works
 
 In Aru, a chat app, even a casual greeting could carry instructions for dozens of tools. Hiding them saved space, but sometimes the model needed an extra round trip just to learn how to act.
 
@@ -21,6 +23,8 @@ aru note find --help                  ← original description and schema
 ```
 
 Each line is an independent alternative. No setup call is required.
+
+![A Git MCP tool definition becomes a short command. Parsing it returns git_show with the original repo_path and revision.](docs/preview.gif)
 
 ## Python
 
@@ -83,12 +87,31 @@ Start with the functions your application has already admitted. Pass a plain arr
 
 **Keep commands out of system shells.** This library never starts a process, executes a function or connects to an MCP server. Trust and review the definitions you expose. Help includes their full descriptions and schemas. Never put secrets in them.
 
+## Reuse what models know. Teach them what only your app knows.
+
+A model can guess what “write” does. It cannot know that your app includes one kind of memory in every conversation while a diary is read on demand.
+
+```python
+from aru_shell import ToolCLI
+
+catalog = [{"name": name, "inputSchema": {"type": "object",
+            "properties": {"text": {"type": "string"}}, "required": ["text"]}}
+           for name in ["saveFact", "writeDiary"]]
+cli = ToolCLI(catalog, aliases={"saveFact": "memory write", "writeDiary": "diary write"},
+              guidance={"memory": "Included on every turn. Save stable facts here.",
+                        "diary": "Read on demand. Use for today's experiences."})
+print(cli.menu)
+```
+
+Guidance uses **visible paths after aliasing**. A group note appears once in the menu and in that group's help. An action note appears in its own and its parent group's help. Unknown paths are rejected. Pass only the configuration relevant to this turn. Prefer a brief note that changes the choice between actions.
+
 ### Choose what stays visible
 
 | Option | Example | Effect |
 | --- | --- | --- |
 | aliases | `{"findNotes": "note find"}` | Group actions under names the model knows. |
 | hints | `{"findNotes": "Find saved notes by title"}` | Replace the default 64-character summary. |
+| guidance | `{"note": "Notes are private to this room."}` | Explain one group or action. |
 | expanded | `["findNotes"]` | Show optional arguments up front. |
 | server | `"notebook"` | Keep a caller-supplied routing label on parsed calls. |
 
@@ -103,18 +126,22 @@ Leave options out to keep the original names. Each instance represents one catal
 
 ## What we measured
 
-We ran six pairs of tasks using MiniMax M4 and DeepSeek Flash with the Python adapter. Each task used one of three separate MCP catalogs. The 39 definitions came from [Git](https://github.com/modelcontextprotocol/servers/blob/172e0d52ae4add9ce7bbade3bfa842fce34157ce/src/git/tests/snapshots/list_tools.json), [Filesystem](https://www.npmjs.com/package/@modelcontextprotocol/server-filesystem/v/2.4.3) and [Memory](https://www.npmjs.com/package/@modelcontextprotocol/server-memory/v/2.2.3). Calls went to isolated simulators. We checked the final state, the order of operations and answer keywords.
+We compared three ways to expose the same tools to MiniMax M4 and DeepSeek Flash using the Python adapter. Each model did three tasks per mode. The Git, Filesystem and Memory MCP catalogs were tested separately. Each of the six triples ran in a different order. The models were live, and the tools operated on simulated state.
 
-| Across six tasks per mode | Native | Aru Shell |
-| --- | ---: | ---: |
-| Tasks passed | 6/6 | 6/6 |
-| Input tokens, including follow-ups | 63,521 | 19,701 |
-| Output tokens | 1,371 | 1,643 |
-| Model requests | 20 | 21 |
+| Six tasks per mode | Native | Load on demand | Aru Shell |
+| --- | ---: | ---: | ---: |
+| Tasks passed | 6/6 | 6/6 | 6/6 |
+| First inputs, summed | 17,918 | 4,032 | 4,508 |
+| Total input tokens | 76,473 | 40,319 | 25,318 |
+| Output tokens | 1,840 | 2,021 | 2,601 |
+| Requests | 23 | 27 | 24 |
+| Cumulative time | 29.82 s | 37.05 s | 37.47 s |
 
-**69% less input in this sample.** One run per combination, no cache controls, one incomplete cache report. Output and request counts increased. This is a small feasibility check, not a billing or accuracy guarantee. [Raw counts and action traces](benchmarks/paired-20261215.jsonl) · [Scoring](benchmarks/scenarios.py)
+**66.9% less input than native in this run.** Loading tools on demand won on initial size. Native finished fastest. The command menu used the most output tokens. Small sample, one run per combination, uncontrolled caching. Measure your workload before predicting costs. [Method and limits](benchmarks/README.md) · [18 trial records](benchmarks/three-20261215.jsonl)
 
-**Watch the receipts.** In one trial, DeepSeek read the entire graph instead of opening one person. On a separate synthetic graph with 1,002 people, replaying these two actions returned 87,173 versus 101 UTF-8 bytes. Prefer scoped reads where possible. For a couple of tiny functions, the command wrapper itself can also cost more than native tools.
+**When to skip the wrapper.** For a single short function, our example went from 60 to 106 tokens. For mostly idle conversations with hundreds of tools, a deferred directory may be a better fit.
+
+**Watch the receipts.** In an [earlier two-way trial](benchmarks/paired-20261215.jsonl), DeepSeek read the entire graph instead of opening one person. On a separate synthetic graph with 1,002 people, replaying these two actions returned 87,173 versus 101 UTF-8 bytes. Prefer scoped reads where possible. For a couple of tiny functions, the command wrapper itself can also cost more than native tools.
 
 ## Reproduce
 
@@ -127,5 +154,11 @@ python examples/size.py
 ```
 
 [Benchmark instructions](benchmarks/README.md) cover offline replay, schema sources and the opt-in live run. No API key is needed for the unit tests or replay.
+
+## Why we built it
+
+Every time a smarter coding model arrived, I asked it to help shrink the tool catalog. One of them checked the Git history and discovered its predecessors had already tried both of its ideas. In the opposite order.
+
+[Read the development story](docs/story.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 Born in Aru, a little world designed for humans and AI alike.

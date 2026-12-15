@@ -38,3 +38,18 @@ Run the command above with **--three instead of --live** to spend up to 108 requ
 | Cumulative wall time (s) | 29.82 | 37.05 | 37.47 |
 
 All 74 requests count, including failed attempts. MiniMax issued an invalid command in the Git trial and recovered. The filesystem simulator did not implement get_file_info (native) or directory_tree (Shell). These count as errors, not as evidence of parser failures. The deferred approach had the smallest initial payload. Shell had the fewest total input tokens but the highest output and wall time. Service caches and timing vary. The sample cannot establish pricing, speed or success rates in general.
+
+### When the menu costs more
+
+[Scaling script](scale.py), compact function arrays measured with o200k_base. Synthetic two-parameter definitions, no messages and no execution. The fourth column counts the updated deferred catalog after selecting one tool. It excludes the earlier request and the preparation receipt.
+
+| Functions | Native | Deferred initially | Deferred after loading one | Shell |
+|---:|---:|---:|---:|---:|
+| 1 | 60 | 87 | 145 | 106 |
+| 5 | 292 | 135 | 193 | 170 |
+| 20 | 1,162 | 315 | 373 | 410 |
+| 50 | 2,902 | 675 | 733 | 890 |
+| 100 | 5,802 | 1,275 | 1,333 | 1,690 |
+| 200 | 11,602 | 2,475 | 2,533 | 3,290 |
+
+With one tiny function, native wins. With a large catalog and mostly casual conversation, a deferred directory may fit better. Measure the whole interaction on your own workload.
