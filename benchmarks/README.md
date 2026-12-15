@@ -78,3 +78,29 @@ BUILD_SCRATCH_ROOT="$scratch" sh benchmarks/external.sh
 ```
 
 Remove the temporary directory after inspection. The [session driver](external.py) writes local paths into the temporary replay file. Keep it out of source control.
+
+### External catalogs · first decisions, December 15, 2026
+
+[Questions, guidance and grading rules](choices.py) · [Driver](selection.py) · [60 records](selection-20261215.jsonl)
+
+Each of two models received two independent prompts per service in each of three conditions. Each request used only one service's live tool definitions. Native sent the full schemas. Auto used the default command menu. Guided added short application notes to that same menu. The order rotated across prompts and reversed across models. No tool was executed, no account was connected to a business service and no follow-up was sent. These trials measure the first decision only.
+
+A direct hit requires exactly one proposed call, the target action, a valid schema and the checked task parameters. Other actions, including sensible preparatory steps, do not count as direct hits. We do not check every optional flag. Invalid means at least one rejected call, including in a mixed batch. A help request mixed with another call counts as multiple. No original argument strings, provider responses or reasoning were retained.
+
+| Direct hits out of four | Native | Auto | Guided |
+|---|---:|---:|---:|
+| Context7 | 4 | 2 | 2 |
+| Notion | 4 | 4 | 4 |
+| Excel | 0 | 1 | 0 |
+| Playwright | 4 | 2 | 3 |
+| Chrome DevTools | 2 | 2 | 3 |
+| **Total out of 20** | **14** | **11** | **12** |
+| Other single action | 6 | 2 | 4 |
+| Multiple, all valid | 0 | 4 | 0 |
+| At least one invalid | 0 | 3 | 4 |
+| Input tokens | 222,742 | 23,038 | 23,889 |
+| Output tokens | 1,821 | 2,305 | 2,127 |
+
+MiniMax M4 had 7/4/4 direct hits, DeepSeek Flash 7/7/8. For Notion, both models distinguished Markdown from child blocks in all modes. Native took 89,103 input tokens across those four requests versus 4,418 for Auto. For Context7, all four MiniMax command attempts were rejected. The original run cannot distinguish field spelling from other parsing or validation failures. For Excel, all four native trials began by describing the workbook instead of directly tracing a formula. That may be reasonable in a real workflow. The one-hit difference between Auto and Guided is too small to establish a general improvement.
+
+Recalculate the table with `python benchmarks/selection_summary.py`. Run `BUILD_SCRATCH_ROOT="$(mktemp -d)" sh benchmarks/selection.sh` to check the fixture shapes against the five catalogs without model calls. As with the external check, remove the disposable directory afterward. Adding --live spends MiniMax CN quota on up to 60 inferences. Each prompt/condition was sampled once. There are no completion or billing measurements here.

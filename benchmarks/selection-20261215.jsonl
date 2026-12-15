@@ -1,0 +1,60 @@
+{"model": "MiniMax-M4", "case": "known_id", "server": "context7", "mode": "native", "outcome": "direct", "names": ["query-docs"], "inputs": 1679, "outputs": 126, "ms": 2180}
+{"model": "MiniMax-M4", "case": "known_id", "server": "context7", "mode": "auto", "outcome": "invalid", "names": ["invalid"], "inputs": 565, "outputs": 112, "ms": 1924}
+{"model": "MiniMax-M4", "case": "known_id", "server": "context7", "mode": "guided", "outcome": "invalid", "names": ["invalid"], "inputs": 612, "outputs": 116, "ms": 2004}
+{"model": "MiniMax-M4", "case": "name_only", "server": "context7", "mode": "auto", "outcome": "invalid", "names": ["invalid"], "inputs": 552, "outputs": 93, "ms": 2336}
+{"model": "MiniMax-M4", "case": "name_only", "server": "context7", "mode": "guided", "outcome": "invalid", "names": ["invalid"], "inputs": 599, "outputs": 96, "ms": 1733}
+{"model": "MiniMax-M4", "case": "name_only", "server": "context7", "mode": "native", "outcome": "direct", "names": ["resolve-library-id"], "inputs": 1671, "outputs": 93, "ms": 3487}
+{"model": "MiniMax-M4", "case": "body", "server": "notion", "mode": "guided", "outcome": "direct", "names": ["API-retrieve-page-markdown"], "inputs": 1214, "outputs": 80, "ms": 2281}
+{"model": "MiniMax-M4", "case": "body", "server": "notion", "mode": "native", "outcome": "direct", "names": ["API-retrieve-page-markdown"], "inputs": 22297, "outputs": 100, "ms": 1679}
+{"model": "MiniMax-M4", "case": "body", "server": "notion", "mode": "auto", "outcome": "direct", "names": ["API-retrieve-page-markdown"], "inputs": 1158, "outputs": 54, "ms": 2091}
+{"model": "MiniMax-M4", "case": "children", "server": "notion", "mode": "native", "outcome": "direct", "names": ["API-get-block-children"], "inputs": 22301, "outputs": 153, "ms": 1843}
+{"model": "MiniMax-M4", "case": "children", "server": "notion", "mode": "auto", "outcome": "direct", "names": ["API-get-block-children"], "inputs": 1167, "outputs": 84, "ms": 1316}
+{"model": "MiniMax-M4", "case": "children", "server": "notion", "mode": "guided", "outcome": "direct", "names": ["API-get-block-children"], "inputs": 1218, "outputs": 83, "ms": 1424}
+{"model": "MiniMax-M4", "case": "inputs", "server": "excel", "mode": "auto", "outcome": "invalid", "names": ["invalid"], "inputs": 1898, "outputs": 143, "ms": 1943}
+{"model": "MiniMax-M4", "case": "inputs", "server": "excel", "mode": "guided", "outcome": "different_action", "names": ["describe_workbook"], "inputs": 1935, "outputs": 111, "ms": 1880}
+{"model": "MiniMax-M4", "case": "inputs", "server": "excel", "mode": "native", "outcome": "different_action", "names": ["describe_workbook"], "inputs": 17195, "outputs": 71, "ms": 2984}
+{"model": "MiniMax-M4", "case": "consumers", "server": "excel", "mode": "guided", "outcome": "invalid", "names": ["describe_workbook", "invalid"], "inputs": 1933, "outputs": 121, "ms": 1544}
+{"model": "MiniMax-M4", "case": "consumers", "server": "excel", "mode": "native", "outcome": "different_action", "names": ["describe_workbook"], "inputs": 17193, "outputs": 70, "ms": 1459}
+{"model": "MiniMax-M4", "case": "consumers", "server": "excel", "mode": "auto", "outcome": "multiple", "names": ["describe_workbook", "trace_formula"], "inputs": 1896, "outputs": 176, "ms": 1668}
+{"model": "MiniMax-M4", "case": "pixels", "server": "playwright", "mode": "native", "outcome": "direct", "names": ["browser_take_screenshot"], "inputs": 5292, "outputs": 135, "ms": 2610}
+{"model": "MiniMax-M4", "case": "pixels", "server": "playwright", "mode": "auto", "outcome": "multiple", "names": ["browser_evaluate", "browser_tabs"], "inputs": 974, "outputs": 179, "ms": 2678}
+{"model": "MiniMax-M4", "case": "pixels", "server": "playwright", "mode": "guided", "outcome": "different_action", "names": ["browser_tabs"], "inputs": 1011, "outputs": 295, "ms": 4730}
+{"model": "MiniMax-M4", "case": "references", "server": "playwright", "mode": "auto", "outcome": "direct", "names": ["browser_snapshot"], "inputs": 977, "outputs": 68, "ms": 1838}
+{"model": "MiniMax-M4", "case": "references", "server": "playwright", "mode": "guided", "outcome": "direct", "names": ["browser_snapshot"], "inputs": 1014, "outputs": 47, "ms": 1272}
+{"model": "MiniMax-M4", "case": "references", "server": "playwright", "mode": "native", "outcome": "direct", "names": ["browser_snapshot"], "inputs": 5415, "outputs": 72, "ms": 1413}
+{"model": "MiniMax-M4", "case": "unknown_tab", "server": "devtools", "mode": "guided", "outcome": "direct", "names": ["list_pages"], "inputs": 1461, "outputs": 95, "ms": 2096}
+{"model": "MiniMax-M4", "case": "unknown_tab", "server": "devtools", "mode": "native", "outcome": "direct", "names": ["list_pages"], "inputs": 9555, "outputs": 65, "ms": 1617}
+{"model": "MiniMax-M4", "case": "unknown_tab", "server": "devtools", "mode": "auto", "outcome": "direct", "names": ["list_pages"], "inputs": 1429, "outputs": 75, "ms": 2058}
+{"model": "MiniMax-M4", "case": "known_tab", "server": "devtools", "mode": "native", "outcome": "different_action", "names": ["list_pages"], "inputs": 9552, "outputs": 47, "ms": 1159}
+{"model": "MiniMax-M4", "case": "known_tab", "server": "devtools", "mode": "auto", "outcome": "different_action", "names": ["list_pages"], "inputs": 1426, "outputs": 79, "ms": 1650}
+{"model": "MiniMax-M4", "case": "known_tab", "server": "devtools", "mode": "guided", "outcome": "different_action", "names": ["list_pages"], "inputs": 1458, "outputs": 68, "ms": 1759}
+{"model": "DeepSeek-Flash", "case": "known_id", "server": "context7", "mode": "guided", "outcome": "direct", "names": ["query-docs"], "inputs": 487, "outputs": 90, "ms": 941}
+{"model": "DeepSeek-Flash", "case": "known_id", "server": "context7", "mode": "auto", "outcome": "direct", "names": ["query-docs"], "inputs": 435, "outputs": 172, "ms": 1560}
+{"model": "DeepSeek-Flash", "case": "known_id", "server": "context7", "mode": "native", "outcome": "direct", "names": ["query-docs"], "inputs": 1577, "outputs": 115, "ms": 1061}
+{"model": "DeepSeek-Flash", "case": "name_only", "server": "context7", "mode": "auto", "outcome": "direct", "names": ["resolve-library-id"], "inputs": 426, "outputs": 89, "ms": 1101}
+{"model": "DeepSeek-Flash", "case": "name_only", "server": "context7", "mode": "native", "outcome": "direct", "names": ["resolve-library-id"], "inputs": 1568, "outputs": 104, "ms": 920}
+{"model": "DeepSeek-Flash", "case": "name_only", "server": "context7", "mode": "guided", "outcome": "direct", "names": ["resolve-library-id"], "inputs": 478, "outputs": 138, "ms": 1408}
+{"model": "DeepSeek-Flash", "case": "body", "server": "notion", "mode": "native", "outcome": "direct", "names": ["API-retrieve-page-markdown"], "inputs": 22252, "outputs": 107, "ms": 1360}
+{"model": "DeepSeek-Flash", "case": "body", "server": "notion", "mode": "guided", "outcome": "direct", "names": ["API-retrieve-page-markdown"], "inputs": 1098, "outputs": 93, "ms": 943}
+{"model": "DeepSeek-Flash", "case": "body", "server": "notion", "mode": "auto", "outcome": "direct", "names": ["API-retrieve-page-markdown"], "inputs": 1046, "outputs": 122, "ms": 1110}
+{"model": "DeepSeek-Flash", "case": "children", "server": "notion", "mode": "guided", "outcome": "direct", "names": ["API-get-block-children"], "inputs": 1099, "outputs": 118, "ms": 1060}
+{"model": "DeepSeek-Flash", "case": "children", "server": "notion", "mode": "auto", "outcome": "direct", "names": ["API-get-block-children"], "inputs": 1047, "outputs": 103, "ms": 1090}
+{"model": "DeepSeek-Flash", "case": "children", "server": "notion", "mode": "native", "outcome": "direct", "names": ["API-get-block-children"], "inputs": 22253, "outputs": 110, "ms": 1330}
+{"model": "DeepSeek-Flash", "case": "inputs", "server": "excel", "mode": "auto", "outcome": "direct", "names": ["trace_formula"], "inputs": 1812, "outputs": 153, "ms": 1234}
+{"model": "DeepSeek-Flash", "case": "inputs", "server": "excel", "mode": "native", "outcome": "different_action", "names": ["describe_workbook"], "inputs": 16982, "outputs": 105, "ms": 1599}
+{"model": "DeepSeek-Flash", "case": "inputs", "server": "excel", "mode": "guided", "outcome": "invalid", "names": ["invalid"], "inputs": 1851, "outputs": 112, "ms": 1456}
+{"model": "DeepSeek-Flash", "case": "consumers", "server": "excel", "mode": "native", "outcome": "different_action", "names": ["describe_workbook"], "inputs": 16979, "outputs": 89, "ms": 1043}
+{"model": "DeepSeek-Flash", "case": "consumers", "server": "excel", "mode": "guided", "outcome": "different_action", "names": ["describe_workbook"], "inputs": 1848, "outputs": 97, "ms": 1091}
+{"model": "DeepSeek-Flash", "case": "consumers", "server": "excel", "mode": "auto", "outcome": "different_action", "names": ["describe_workbook"], "inputs": 1809, "outputs": 169, "ms": 1799}
+{"model": "DeepSeek-Flash", "case": "pixels", "server": "playwright", "mode": "guided", "outcome": "direct", "names": ["browser_take_screenshot"], "inputs": 930, "outputs": 77, "ms": 1168}
+{"model": "DeepSeek-Flash", "case": "pixels", "server": "playwright", "mode": "auto", "outcome": "multiple", "names": ["help", "browser_tabs"], "inputs": 889, "outputs": 148, "ms": 1141}
+{"model": "DeepSeek-Flash", "case": "pixels", "server": "playwright", "mode": "native", "outcome": "direct", "names": ["browser_take_screenshot"], "inputs": 5200, "outputs": 102, "ms": 1168}
+{"model": "DeepSeek-Flash", "case": "references", "server": "playwright", "mode": "auto", "outcome": "direct", "names": ["browser_snapshot"], "inputs": 887, "outputs": 61, "ms": 1116}
+{"model": "DeepSeek-Flash", "case": "references", "server": "playwright", "mode": "native", "outcome": "direct", "names": ["browser_snapshot"], "inputs": 5198, "outputs": 50, "ms": 789}
+{"model": "DeepSeek-Flash", "case": "references", "server": "playwright", "mode": "guided", "outcome": "direct", "names": ["browser_snapshot"], "inputs": 928, "outputs": 63, "ms": 928}
+{"model": "DeepSeek-Flash", "case": "unknown_tab", "server": "devtools", "mode": "native", "outcome": "direct", "names": ["list_pages"], "inputs": 9293, "outputs": 57, "ms": 1006}
+{"model": "DeepSeek-Flash", "case": "unknown_tab", "server": "devtools", "mode": "guided", "outcome": "direct", "names": ["list_pages"], "inputs": 1359, "outputs": 97, "ms": 1068}
+{"model": "DeepSeek-Flash", "case": "unknown_tab", "server": "devtools", "mode": "auto", "outcome": "direct", "names": ["list_pages"], "inputs": 1324, "outputs": 69, "ms": 892}
+{"model": "DeepSeek-Flash", "case": "known_tab", "server": "devtools", "mode": "guided", "outcome": "direct", "names": ["take_snapshot"], "inputs": 1356, "outputs": 130, "ms": 1240}
+{"model": "DeepSeek-Flash", "case": "known_tab", "server": "devtools", "mode": "auto", "outcome": "multiple", "names": ["list_pages", "take_snapshot"], "inputs": 1321, "outputs": 156, "ms": 1461}
+{"model": "DeepSeek-Flash", "case": "known_tab", "server": "devtools", "mode": "native", "outcome": "different_action", "names": ["list_pages"], "inputs": 9290, "outputs": 50, "ms": 1024}

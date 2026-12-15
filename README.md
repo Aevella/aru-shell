@@ -145,6 +145,8 @@ We compared three ways to expose the same tools to MiniMax M4 and DeepSeek Flash
 
 [Third-party MCP checks](benchmarks/README.md#third-party-server-check--2026-12-15) · Both SDKs parsed 134 actions across Playwright, Chrome DevTools, Excel, Notion and Context7. The first three also ran against isolated local fixtures.
 
+**First decisions on external tools:** In a [separate 60-request test](benchmarks/README.md#external-catalogs--first-decisions-december-15-2026), native tools gave 14/20 direct hits, the automatic menu 11/20 and a menu with application notes 12/20. A direct hit excludes preliminary lookups. No actions ran. Check argument quality alongside size.
+
 ## Reproduce
 
 From the repository root, after installing the library:
