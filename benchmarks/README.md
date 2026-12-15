@@ -106,3 +106,11 @@ MiniMax M4 had 7/4/4 direct hits, DeepSeek Flash 7/7/8. For Notion, both models 
 Recalculate the table with `python benchmarks/selection_summary.py`. Run `BUILD_SCRATCH_ROOT="$(mktemp -d)" sh benchmarks/selection.sh` to check the fixture shapes against the five catalogs without model calls. As with the external check, remove the disposable directory afterward. Adding --live spends MiniMax CN quota on up to 60 inferences. Each prompt/condition was sampled once. There are no completion or billing measurements here.
 
 A separate --diagnose option on selection.sh repeats only previously rejected command trials from the recorded sample (seven requests, hard ceiling twelve). It consumes quota and reports tool and field names and error categories, omitting argument values. A fresh sample cannot recover the exact rejected calls from the original study.
+
+#### Follow-up on the seven rejected inputs
+
+[Fresh samples](followup-20261215.jsonl) used the same seven prompts and conditions. The diagnostic scans provider-visible reasoning for literal mentions of known tools and a fixed vocabulary, then compares them with the actual calls. It does not store reasoning text or argument values. A mention alone cannot establish intent. Do not pool these selected repeats with the original 60.
+
+- Context7, MiniMax M4. Given a library ID, Auto issued a valid but redundant ID lookup. Guided mentioned and called query-docs with the correct flag names, but tokenization failed with an unclosed quote. With just a library name both modes called resolve-library-id. Both expected flags were present, yet the parser reported an unknown flag. The aggregate records do not identify which token failed.
+- Excel. MiniMax mentioned trace_formula and precedents and passed the upstream task directly. For the downstream task it mentioned dependents and called describe_workbook first. DeepSeek proposed both describe_workbook and trace_formula in one response. All three Excel replies parsed in this repeat.
+- An independent, deliberately unquoted query such as `--query useMemo dependency array` reproduces the unknown-flag error on the second word. Quoting the phrase or using the full JSON object works. This demonstrates a parser behavior, not the exact syntax used by the two rejected calls.

@@ -51,6 +51,48 @@ def shape(raw, cli, schemas):
     return info
 
 
+def signals(msg, schemas):
+    """Record literal mentions in provider-visible reasoning, not the text itself."""
+    items = []
+    for k in ("reasoning_content", "reasoning", "thinking", "reasoning_details"):
+        v = msg.get(k)
+        if isinstance(v, str):
+            items.append(v)
+        if isinstance(v, list):
+            items.extend(x.get("text", "") for x in v if isinstance(x, dict))
+    items.extend(re.findall(r"<think>(.*?)</think>", msg.get("content") or "", re.S))
+    text = " ".join(t for t in items if isinstance(t, str)).strip()
+    terms = list(schemas) + ["libraryId", "libraryName", "library-id", "library-name",
+                            "precedents", "dependents", "all_levels", "all-levels",
+                            "上游", "下游", "直接", "先确认", "先检查", "先看", "工作簿", "--help"]
+    return {"available": bool(text), "mentions": [t for t in terms if re.search(
+        r"(?<![a-zA-Z0-9_-])" + re.escape(t) + r"(?![a-zA-Z0-9_-])", text)]}
+
+
+def spelling_probe(case, calls, mode, cli, schemas):
+    """Probe a fixed set of flag spelling substitutions locally, without dispatch."""
+    changes = {}
+    def rename(match):
+        value = match.group(1)
+        alternate = {"library-id": "libraryId", "library-name": "libraryName",
+                     "library_id": "libraryId", "library_name": "libraryName",
+                     "all-levels": "all_levels"}.get(value)
+        if not alternate:
+            return match.group(0)
+        changes[value] = alternate
+        return "--" + alternate
+    revised = []
+    for raw in calls:
+        try:
+            obj = json.loads(raw["function"]["arguments"])
+            obj["command"] = re.sub(r"(?<!\S)--([a-zA-Z0-9_-]+)(?=[=\s])", rename, obj["command"])
+        except (KeyError, ValueError, TypeError):
+            return None
+        revised.append({"function":{"name": raw["function"]["name"], "arguments": json.dumps(obj)}})
+    if changes:
+        return {"changed": changes, "outcome": evaluate(case, revised, mode, cli, schemas)[0]}
+
+
 def main():
     if sys.argv[1:] != ["--live"]:
         sys.exit("Use --live for up to 12 follow-up requests.")
@@ -73,6 +115,8 @@ def main():
         outcome = evaluate(case, calls, mode, cli, schemas)[0]
         print(json.dumps(dict(model=model, mode=mode, case=case, outcome=outcome,
                               shapes=[shape(call, cli, schemas) for call in calls],
+                              public_signals=signals(msg, schemas),
+                              spelling_probe=spelling_probe(case, calls, mode, cli, schemas),
                               inputs=usage["prompt_tokens"])), flush=True)
 
 
