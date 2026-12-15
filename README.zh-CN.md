@@ -175,6 +175,8 @@ MiniMax M4 和 DeepSeek Flash 各做 Git、文件、记忆三道题，每题轮�
 BUILD_SCRATCH_ROOT="$(mktemp -d)" sh benchmarks/run.sh
 ```
 
+[第三方 MCP 复测](benchmarks/README.md#third-party-server-check--2026-12-15)覆盖 5 个真实服务、134 个动作。Playwright、Chrome DevTools 和 Excel 还实际执行了本地任务。Notion 与 Context7 只验证目录和参数解析，没有连接业务账户。
+
 ## 双模型配对实验
 
 从源码目录运行 `BUILD_SCRATCH_ROOT="$(mktemp -d)" sh benchmarks/run.sh --live`，在本地终端隐藏输入 MiniMax 中国站订阅密钥。仅在愿意消耗订阅额度时使用 --live。测试会向 api.minimax.cn 发送合成题目、公开工具定义与模拟回执，调用 MiniMax-M4 和 DeepSeek-Flash。每题每模式最多 6 次模型请求，共最多 72 次。默认不加 --live 只做目录复测。

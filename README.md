@@ -143,6 +143,8 @@ We compared three ways to expose the same tools to MiniMax M4 and DeepSeek Flash
 
 **Watch the receipts.** In an [earlier two-way trial](benchmarks/paired-20261215.jsonl), DeepSeek read the entire graph instead of opening one person. On a separate synthetic graph with 1,002 people, replaying these two actions returned 87,173 versus 101 UTF-8 bytes. Prefer scoped reads where possible. For a couple of tiny functions, the command wrapper itself can also cost more than native tools.
 
+[Third-party MCP checks](benchmarks/README.md#third-party-server-check--2026-12-15) · Both SDKs parsed 134 actions across Playwright, Chrome DevTools, Excel, Notion and Context7. The first three also ran against isolated local fixtures.
+
 ## Reproduce
 
 From the repository root, after installing the library:

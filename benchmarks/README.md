@@ -53,3 +53,28 @@ All 74 requests count, including failed attempts. MiniMax issued an invalid comm
 | 200 | 11,602 | 2,475 | 2,533 | 3,290 |
 
 With one tiny function, native wins. With a large catalog and mostly casual conversation, a deferred directory may fit better. Measure the whole interaction on your own workload.
+
+### Third-party server check · 2026-12-15
+
+Five separate stdio sessions, no accounts or model calls. The two columns count tokens in compact JSON function arrays (o200k_base), one server at a time. No hand-written aliases or hints. The native side uses the name, description and input schema. The last column is the largest single action help receipt, measured as a JSON object with role and content. It excludes the request, the call ID and later messages.
+
+| Server | Actions | Native | Shell | Reduction | Descriptions shortened | Largest help |
+|---|---:|---:|---:|---:|---:|---:|
+| [Playwright 0.0.87](https://www.npmjs.com/package/@playwright/mcp/v/0.0.87) | 25 | 4,193 | 553 | 86.8% | 10 | 403 |
+| [Chrome DevTools 1.16.0](https://www.npmjs.com/package/chrome-devtools-mcp/v/1.16.0) | 37 | 7,774 | 1,010 | 87.0% | 25 | 637 |
+| [Excel 2.5.4](https://pypi.org/project/excel-mcp-server/2.5.4/) | 46 | 13,514 | 1,466 | 89.2% | 36 | 2,109 |
+| [Notion 2.6.2](https://www.npmjs.com/package/@notionhq/notion-mcp-server/v/2.6.2) | 24 | 17,283 | 737 | 95.7% | 8 | 1,411 |
+| [Context7 4.9.9](https://www.npmjs.com/package/@upstash/context7-mcp/v/4.9.9) | 2 | 1,221 | 147 | 88.0% | 2 | 639 |
+
+Python and TypeScript agreed on all five menus. The 151 checks cover 134 action schemas recovered through help, 12 hand-written calls and five rejected inputs. Python also dispatched eight calls to three local servers. Both browser servers opened an isolated local page and returned the random marker in its accessibility snapshot. DevTools required a page ID from list_pages. Excel created a temporary workbook, wrote mixed text, numeric and boolean values, and read them back. An independent openpyxl read verified the values and types, including the string 001.
+
+Notion and Context7 were initialized for catalog access only. Four local parses used their schemas. No calls were sent to their business APIs. No test here establishes model selection accuracy, billing or end-to-end savings. In particular, both Context7 descriptions were shortened on the first screen. Review which instructions a model needs before it selects an action.
+
+To reproduce, use a fresh disposable directory, Chrome, Node.js 22+ with npm, uv and network access for package installation and token vocabulary. Set CHROME_PATH to the Chrome executable outside macOS. The runner starts real local MCP servers and two isolated headless browser sessions. Only run trusted package versions.
+
+```sh
+scratch=$(mktemp -d)
+BUILD_SCRATCH_ROOT="$scratch" sh benchmarks/external.sh
+```
+
+Remove the temporary directory after inspection. The [session driver](external.py) writes local paths into the temporary replay file. Keep it out of source control.
