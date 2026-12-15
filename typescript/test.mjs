@@ -38,3 +38,14 @@ test("references, large numbers, and object keys", () => {
   assert.throws(() => catalog.parse("get --constructor 1"),CommandError);
   assert.throws(() => new ToolCLI([{name:"get",inputSchema:{$ref:"https://invalid.example/foo"}}]));
 });
+test("scope product guidance to visible command paths", () => {
+  const guidance = {note: "Visible in this room.", "note save": "Use for durable facts."};
+  const menu = new ToolCLI(fixture.tools, {...fixture.options, guidance});
+  assert.equal(menu.menu.split("Visible in this room.").length, 2);
+  assert.match(menu.parse("note --help").text, /durable/);
+  assert.match(menu.parse("note find --help").text, /Visible/);
+  assert.doesNotMatch(menu.parse("note find --help").text, /durable/);
+  assert.doesNotMatch(menu.parse("ping --help").text, /Visible/);
+  assert.deepEqual(menu.parse("note save --id 001").arguments, {id:"001"});
+  assert.throws(() => new ToolCLI(fixture.tools, {...fixture.options, guidance:{saveNote:"hidden"}}));
+});

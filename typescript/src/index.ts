@@ -6,6 +6,7 @@ import { CommandError, object, parseArgs, unpack, type Schema, type Result } fro
 export { CommandError, type Result, type Schema };
 export interface Options {
   aliases?: Record<string, string>;
+  guidance?: Record<string, string>;
   hints?: Record<string, string>;
   expanded?: readonly string[];
   server?: string;
@@ -68,6 +69,7 @@ function normalize(raw: unknown): Entry {
 export class ToolCLI {
   readonly menu: string;
   readonly #server?: string;
+  readonly #guidance = new Map<string, string>();
   readonly #routes = new Map<string, Entry>();
 
   constructor(tools: readonly unknown[], options: Options = {}) {
@@ -94,7 +96,23 @@ export class ToolCLI {
     for (const k of [...aliases.keys(), ...hints.keys(), ...expanded]) {
       if (!names.has(k)) throw new TypeError("Unknown tool configuration: " + k);
     }
-    this.menu = lines.sort().join("\n");
+    for (const [key, note] of Object.entries(options.guidance ?? {})) {
+      if (![...this.#routes.keys()].some(p => p === key || p.startsWith(key + " "))) {
+        throw new TypeError("Unknown guidance path: " + key + ". Use the visible command or group.");
+      }
+      if (typeof note !== "string" || !note.trim() || /[\r\n\u2028\u2029]/.test(note)) {
+        throw new TypeError("Guidance must be a nonempty single line.");
+      }
+      this.#guidance.set(key, note.trim());
+    }
+    this.menu = this.#withGuidance("", lines.sort().join("\n"));
+  }
+
+  #withGuidance(path: string, text: string) {
+    const notes = [...this.#guidance.keys()].sort()
+      .filter(k => !path || k === path || k.startsWith(path + " ") || path.startsWith(k + " "))
+      .map(k => "@" + k + " · " + this.#guidance.get(k));
+    return [...notes, text].join("\n");
   }
 
   get responsesTools() {
@@ -112,11 +130,11 @@ export class ToolCLI {
   #help(path: string) {
     if (!path) return this.menu || "No tools available.";
     const entry = this.#routes.get(path);
-    if (entry) return "aru " + path + "\n" + entry.description + "\n" + JSON.stringify(entry.schema);
+    if (entry) return this.#withGuidance(path, "aru " + path + "\n" + entry.description + "\n" + JSON.stringify(entry.schema));
     const lines = [...this.#routes].filter(([key]) => key.startsWith(path + " "))
       .map(([key, value]) => (key + " " + signature(value.schema, true)).trimEnd());
     if (!lines.length) throw new CommandError("Unknown action. Use aru --help.");
-    return lines.sort().join("\n");
+    return this.#withGuidance(path, lines.sort().join("\n"));
   }
 
   parse(raw: unknown): Result {

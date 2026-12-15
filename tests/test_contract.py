@@ -18,3 +18,17 @@ class SharedContract(TestCase):
                 cli.parse(raw)
         for path in ["aru", "aru note", "aru note save"]:
             self.assertIsInstance(cli.parse(path + " --help"), Help)
+
+    def test_guidance_follows_the_visible_path(self):
+        fixture = json.loads(Path(__file__).with_name("contract.json").read_text())
+        options = fixture["options"]
+        notes = {"note": "Visible in this room.", "note save": "Use for durable facts."}
+        cli = ToolCLI(fixture["tools"], guidance=notes, **options)
+        self.assertEqual(cli.menu.count("Visible in this room."), 1)
+        self.assertIn("Use for durable facts.", cli.parse("note --help").text)
+        self.assertIn("Visible in this room.", cli.parse("note find --help").text)
+        self.assertNotIn("durable", cli.parse("note find --help").text)
+        self.assertNotIn("Visible", cli.parse("ping --help").text)
+        self.assertEqual(cli.parse("note save --id 001").arguments, {"id": "001"})
+        with self.assertRaises(ValueError):
+            ToolCLI(fixture["tools"], guidance={"saveNote": "hidden"}, **options)

@@ -63,7 +63,7 @@ def _normalize(raw):
 class ToolCLI:
     """Snapshot one request's tools. Recheck live permissions before execution."""
 
-    def __init__(self, tools, *, aliases=None, hints=None, expanded=(), server=None):
+    def __init__(self, tools, *, aliases=None, hints=None, guidance=None, expanded=(), server=None):
         aliases, hints = dict(aliases or {}), dict(hints or {})
         expanded = set(expanded)
         self._routes = {}
@@ -93,7 +93,19 @@ class ToolCLI:
         unknown = (aliases.keys() | hints.keys() | expanded) - names
         if unknown:
             raise ValueError(f"Unknown tool configuration: {sorted(unknown)}")
-        self.menu = "\n".join(sorted(lines))
+        self._guidance = {}
+        for path, note in (guidance or {}).items():
+            if not any(p == path or p.startswith(path + " ") for p in self._routes):
+                raise ValueError(f"Unknown guidance path: {path!r}. Use the visible command or group.")
+            if not isinstance(note, str) or not note.strip() or len(note.splitlines()) != 1 or "\n" in note or "\r" in note:
+                raise ValueError("Guidance must be a nonempty single line.")
+            self._guidance[path] = note.strip()
+        self.menu = self._with_guidance("", "\n".join(sorted(lines)))
+
+    def _with_guidance(self, path, text):
+        notes = [f"@{key} · {value}" for key, value in sorted(self._guidance.items())
+                 if not path or key == path or key.startswith(path + " ") or path.startswith(key + " ")]
+        return "\n".join([*notes, text])
 
     @property
     def tools(self):
@@ -122,12 +134,12 @@ class ToolCLI:
             return self.menu or "No tools available."
         if path in self._routes:
             _, description, validator = self._routes[path]
-            return f"aru {path}\n{description}\n{_compact(validator.schema)}"
+            return self._with_guidance(path, f"aru {path}\n{description}\n{_compact(validator.schema)}")
         group = sorted(f"{p} {_signature(v.schema, True)}".rstrip()
                        for p, (_, _, v) in self._routes.items() if p.startswith(path + " "))
         if not group:
             raise CommandError("Unknown action. Use aru --help for available commands.")
-        return "\n".join(group)
+        return self._with_guidance(path, "\n".join(group))
 
     def parse(self, raw) -> Call | Help:
         text, call_id = unpack(raw)
