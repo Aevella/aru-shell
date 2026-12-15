@@ -14,4 +14,10 @@ for name in ("README.md", "README.zh-CN.md", "typescript/README.md"):
             subprocess.run(["node", "--input-type=module", "-e", code], check=True)
     for link in re.findall(r"\]\(([^)]+)\)", doc):
         if not link.startswith(("https:", "#")):
-            assert (root / name).parent.joinpath(link).is_file(), link
+            path, _, fragment = link.partition("#")
+            target = (root / name).parent / path
+            assert target.is_file(), link
+            if fragment:
+                titles = re.findall(r"^#{1,6} (.+)$", target.read_text(), re.M)
+                anchors = {re.sub(r"[^\w -]", "", title.lower()).replace(" ", "-") for title in titles}
+                assert fragment in anchors, link
