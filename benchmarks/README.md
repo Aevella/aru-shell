@@ -1,6 +1,6 @@
 # Benchmark notes
 
-Recorded model results used the 0.3.0 parser and prompt. Version 0.4.0 accepts unquoted phrases and unique flag aliases and updates the menu instructions. Re-running the scripts measures the current version. The older scores have not been recomputed.
+The original studies below used the 0.3.0 parser and prompt. Version 0.4.0 accepts unquoted phrases and unique flag aliases and updates the menu instructions. Re-running the scripts measures the current version. The [0.4.0 rerun](selection-040.md) keeps the original results intact. On the same 40 new command responses, the old parser produced 24 direct hits and the new parser 26. Both gains were MiniMax library lookups. The [offline summary](compare_summary.py) compares both experiments without making model calls.
 
 Run from the repository root with curl, Node.js 22+, npm and uv installed. Use a new disposable directory for each run. Setup downloads dependencies, a pinned Git schema snapshot and the o200k_base vocabulary. Filesystem and Memory run locally against an empty directory for tools/list only.
 

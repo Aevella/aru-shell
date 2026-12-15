@@ -62,10 +62,22 @@ def signals(msg, schemas):
             items.extend(x.get("text", "") for x in v if isinstance(x, dict))
     items.extend(re.findall(r"<think>(.*?)</think>", msg.get("content") or "", re.S))
     text = " ".join(t for t in items if isinstance(t, str)).strip()
+    cues = {
+        "verify": r"确认|核实|核对|验证|ensure|verify|confirm|check",
+        "structure": r"结构|工作表名|sheet names?|structure|metadata",
+        "first": r"先|first|before",
+        "parallel": r"同时|并行|parallel|simultaneous",
+        "explicit_id": r"给出|已知|提供了|已提供|给了|explicit|provided|given",
+        "syntax": r"语法|参数格式|syntax|quote|引号",
+        "formula_input": r"precedents?|引用了|上游",
+        "formula_output": r"dependents?|依赖于|下游",
+        "full_page": r"fullPage|full.page|长图|整页|整个页面",
+    }
     terms = list(schemas) + ["libraryId", "libraryName", "library-id", "library-name",
                             "precedents", "dependents", "all_levels", "all-levels",
                             "上游", "下游", "直接", "先确认", "先检查", "先看", "工作簿", "--help"]
-    return {"available": bool(text), "mentions": [t for t in terms if re.search(
+    return {"available": bool(text), "cues": [k for k, pat in cues.items() if re.search(pat, text, re.I)],
+            "mentions": [t for t in terms if re.search(
         r"(?<![a-zA-Z0-9_-])" + re.escape(t) + r"(?![a-zA-Z0-9_-])", text)]}
 
 

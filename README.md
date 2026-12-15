@@ -153,6 +153,8 @@ We compared three ways to expose the same tools to MiniMax M4 and DeepSeek Flash
 
 **First decisions on external tools:** In a [separate 60-request test](benchmarks/README.md#external-catalogs--first-decisions-december-15-2026), native tools gave 14/20 direct hits, the automatic menu 11/20 and a menu with application notes 12/20. A direct hit excludes preliminary lookups. No actions ran. Check argument quality alongside size.
 
+[0.4.0 follow-up](benchmarks/selection-040.md) · The new sample scored 15/20 native, 11/20 automatic and 15/20 guided. Replaying the same command responses with both parsers isolated two extra direct hits from parsing alone.
+
 ## Reproduce
 
 From the repository root, after installing the library:

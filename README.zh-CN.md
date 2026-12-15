@@ -185,6 +185,8 @@ BUILD_SCRATCH_ROOT="$(mktemp -d)" sh benchmarks/run.sh
 
 另一次[第三方工具首步测试](benchmarks/README.md#external-catalogs--first-decisions-december-15-2026)共 60 次请求。原生、自动菜单、补充说明三组直接命中分别为 14/20、11/20、12/20。先检查环境或查帮助不算直接命中。本轮不执行模型提出的操作，不代表最终任务成功率。
 
+[0.4.0 复测](benchmarks/selection-040.md)的三组首步直接命中分别为 15/20、11/20、15/20。把同一批 40 条命令响应交给新旧解析器，直接命中从 24 次增加到 26 次。
+
 ## 双模型配对实验
 
 从源码目录运行 `BUILD_SCRATCH_ROOT="$(mktemp -d)" sh benchmarks/run.sh --live`，在本地终端隐藏输入 MiniMax 中国站订阅密钥。仅在愿意消耗订阅额度时使用 --live。测试会向 api.minimax.cn 发送合成题目、公开工具定义与模拟回执，调用 MiniMax-M4 和 DeepSeek-Flash。每题每模式最多 6 次模型请求，共最多 72 次。默认不加 --live 只做目录复测。

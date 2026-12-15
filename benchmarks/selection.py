@@ -55,7 +55,7 @@ def evaluate(case, calls, mode, cli, schemas):
     return grade(case, *actions[0]), names
 
 
-def main():
+def main(observer=None):
     catalogs = {(s, mode): catalog(s, mode) for s in NOTES for mode in MODES}
     assert len(CASES) == 10
     for case, (s, question, name, args) in CASES.items():
@@ -83,9 +83,10 @@ def main():
                 msg, usage = request(key, model, messages, tools)
                 elapsed = round(1000 * (monotonic() - start))
                 outcome, names = evaluate(case, msg.get("tool_calls"), mode, cli, schemas)
+                extra = observer(msg, case, mode, cli, schemas) if observer else {}
                 print(json.dumps(dict(model=model, case=case, server=server, mode=mode,
                                       outcome=outcome, names=names, inputs=usage["prompt_tokens"],
-                                      outputs=usage["completion_tokens"], ms=elapsed)), flush=True)
+                                      outputs=usage["completion_tokens"], ms=elapsed, **extra)), flush=True)
 
 
 if __name__ == "__main__":
