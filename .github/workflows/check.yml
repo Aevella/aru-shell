@@ -33,3 +33,17 @@ jobs:
       - run: npm test
       - run: node demo.mjs
       - run: npm pack --dry-run
+  playground:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix typescript --ignore-scripts
+      - run: npm ci --prefix playground --ignore-scripts
+      - run: npm run build --prefix playground
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aru-shell-playground
+          path: playground/dist/index.html

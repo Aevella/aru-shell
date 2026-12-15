@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Aru Shell · Playground</title>
+<style>/*style*/</style></head>
+<body>
+<header><nav><div class="brand"><!--logo-->Aru Shell</div><span class="divider">/</span>Playground
+<span class="push"></span><span class="local"><i></i><span data-i="offline">本地运行</span></span>
+<button id="language">EN</button><button id="theme" aria-label="Theme">◐</button></nav></header>
+<main>
+<section class="overview">
+<div><h1 data-i="heading">工具菜单实验室</h1>
+<p data-i="intro">粘贴工具定义，比较 token，试试模型会怎样调用。</p></div>
+<div class="meter" aria-live="polite">
+<div class="bars">
+<div><span data-i="native">原生工具</span><b id="before">—</b><em><i id="barA"></i></em></div>
+<div><span>Aru Shell</span><b id="after">—</b><em><i id="barB"></i></em></div>
+</div>
+<div class="delta"><strong id="delta">—</strong><small data-i="change">工具 token 变化</small></div>
+</div></section>
+<section class="desk">
+<article class="source">
+<div class="tabs"><button id="rawTab" aria-pressed="true" data-i="json">工具定义</button>
+<button id="designTab" aria-pressed="false" data-i="design">定制菜单</button>
+<span class="push"></span><button id="format" data-i="format">格式化</button>
+<button id="reset" data-i="reset">重置</button></div>
+<div class="edit" id="rawPane"><pre id="gutter" aria-hidden="true"></pre>
+<div class="editor"><pre id="paint" aria-hidden="true"></pre><textarea id="json" aria-label="Tool JSON" spellcheck="false" wrap="off" autocorrect="off" autocapitalize="off"></textarea></div></div>
+<div class="edit settings" id="designPane" hidden>
+<label><span data-i="select">选择工具</span><select id="tool"></select></label>
+<label><span data-i="alias">命令别名</span><input id="alias" spellcheck="false"></label>
+<label><span data-i="hint">简短用途</span><input id="hint"></label>
+<label><span data-i="teach">教给模型的产品知识</span><input id="guide"></label>
+<label id="groupLabel"><span id="groupName"></span><input id="group"></label>
+<label class="check"><input id="expanded" type="checkbox"><span data-i="expand">在菜单上列出可选参数</span></label>
+</div>
+<div class="strip"><span id="count"></span><span class="push"></span><button id="config" data-i="config">复制配置</button></div>
+</article>
+<article class="model">
+<div class="tabs"><button id="menuTab" aria-pressed="true" data-i="menu">命令菜单</button><button id="wireTab" aria-pressed="false" data-i="wire">请求 JSON</button><span class="push"></span><button id="copy" data-i="copy">复制</button></div>
+<pre class="edit" id="menu" tabindex="0"></pre>
+<div class="strip"><span id="state"></span><span class="push"></span><span>o200k_base</span></div>
+</article>
+</section>
+<div class="try"><div class="tryTop"><h2 data-i="try">试一条命令</h2>
+<div id="shortcuts"><button id="allHelp">aru --help</button><button id="example" data-i="example">示例</button><button id="help">--help</button></div>
+<span class="push"></span><small data-i="safe">只解析，不执行</small></div>
+<div class="prompt"><span>❯</span><input id="command" aria-label="Command" spellcheck="false" autocapitalize="off" autocorrect="off">
+<button id="run"><span data-i="run">解析</span> ↵</button></div>
+<div class="output"><span id="tag"></span><pre id="result" tabindex="0" aria-live="polite"></pre><button id="copyResult" data-i="copy">复制</button></div>
+</div>
+<footer><span data-i="foot">按紧凑 JSON 估算工具定义的 token，仅供比较。数据留在当前页面。</span>
+<span class="push"></span><button id="legal">MIT · 0.3.0</button></footer>
+</main>
+<div id="toast" role="status" hidden></div>
+<dialog id="licenses"><button id="close">×</button><pre><!--licenses--></pre></dialog>
+<script type="text/plain" id="worker"><!--worker--></script>
+<script>/*main*/</script>
+</body></html>
