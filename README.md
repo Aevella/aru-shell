@@ -1,10 +1,20 @@
 # <img src="docs/mark.svg" width="36" alt=""> Aru Shell
 
-**Give a model a command line without giving it a system shell.**
-
 [简体中文](README.zh-CN.md) · [Playground](playground/README.md) · [Python](#python) · [TypeScript](#typescript) · [Benchmarks](#what-we-measured) · [MIT](LICENSE)
 
-Aru Shell turns a catalog of functions into one tool called `aru`. The model sees every admitted action, calls familiar ones directly and asks for details with `--help`. Your application gets the original function name and validated arguments.
+**Aru Shell is a tool interface adapter for language models.** It reduces the context spent on tool definitions while keeping every authorized action visible and callable without a mandatory discovery round trip.
+
+Pass in your existing function definitions, including OpenAI-style function calling tools or MCP tool definitions. Aru Shell:
+
+- Converts the definitions into a compact command menu.
+- Exposes one function, `aru`, to receive commands from the model.
+- Lists every action your application has authorized for the current request.
+- Lets the model call an action directly or look up its parameters with `--help`.
+- Parses the command and returns the original function name and validated arguments.
+
+Your application keeps its existing business logic, permission checks and execution path. The model needs no access to a system shell.
+
+The design reuses command-line conventions many models already know. The menu shows common usage up front, so the model only needs to request the full schema when it lacks a detail.
 
 [![Try a local tool catalog and see the menu and validated call side by side](docs/playground.png)](playground/README.md)
 
@@ -12,9 +22,7 @@ Aru Shell turns a catalog of functions into one tool called `aru`. The model see
 
 ## How it works
 
-In Aru, a chat app, even a casual greeting could carry instructions for dozens of tools. Hiding them saved space, but sometimes the model needed an extra round trip just to learn how to act.
-
-We borrowed an interaction models already know. Keep a short menu in sight. Let them look up the long version when they need it.
+For example, a notes app can expose its existing `findNotes` function as `note find`. The model can search immediately or ask for help at either level.
 
 ```text
 aru note find --q white windmill      ← ready to call
