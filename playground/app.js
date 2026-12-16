@@ -1,7 +1,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const en = {
-  offline:"Local only",heading:"Tool playground",intro:"Paste a catalog, compare the menu and try a command.",
+  offline:"Local only",heading:"Command menu preview",intro:"Paste tool definitions to see the commands and estimated token count.",
   native:"Native",change:"Tool tokens",json:"Tool JSON",design:"Tune menu",format:"Format",reset:"Reset",
   select:"Choose a tool",alias:"Command alias",hint:"Short description",teach:"What the model should know",
   compact:"A Compact",full:"B Full",key:"C Key",custom:"D Custom",broken:"Typo",config:"Copy config",menu:"Menu",wire:"Tool payload",copy:"Copy",try:"Try a command",
