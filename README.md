@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [Playground](playground/README.md) · [Python](#python) · [TypeScript](#typescript) · [Benchmarks](#what-we-measured) · [MIT](LICENSE)
 
-**Aru Shell is a tool interface adapter for language models.** It reduces the context spent on tool definitions while keeping every authorized action visible and callable without a mandatory discovery round trip.
+**Aru Shell is a tool interface adapter for language models.** It can reduce the context spent on tool definitions while keeping every authorized action visible and callable without a mandatory discovery round trip.
 
 Pass in your existing function definitions, including OpenAI-style function calling tools or MCP tool definitions. Aru Shell:
 
@@ -18,7 +18,7 @@ The design reuses command-line conventions many models already know. The menu sh
 
 [![Try a local tool catalog and see the menu and validated call side by side](docs/playground.png)](playground/README.md)
 
-**[Try the offline Playground](playground/README.md)** · Paste trusted schemas, compare token estimates and edit the names your model sees. No API key required.
+**[Offline Playground](playground/README.md)** · Paste trusted schemas, compare token estimates and edit the names your model sees. No API key required.
 
 ## How it works
 
@@ -30,7 +30,7 @@ aru note --help                       ← group signatures
 aru note find --help                  ← original description and schema
 ```
 
-Each line is an independent alternative. No setup call is required.
+The first command returns a validated call. The two help commands are optional.
 
 ![A Git MCP tool definition becomes a short command. Parsing it returns git_show with the original repo_path and revision.](docs/preview.gif)
 
@@ -95,13 +95,9 @@ Start with the functions your application has already admitted. Pass a plain arr
 
 **Keep commands out of system shells.** This library never starts a process, executes a function or connects to an MCP server. Trust and review the definitions you expose. Help includes their full descriptions and schemas. Never put secrets in them.
 
-## Reuse what models know. Teach them what only your app knows.
+## Application-specific guidance
 
-We look at how different models reason and what they try, especially when the same habits show up across models. If several models reach for `--help` when they encounter an unfamiliar command, make sure it tells them how to use it.
-
-When someone says “I just got off work and want to flop on the couch,” one model might look up how they usually unwind. Another might reply right away. The environment should make memory search easy to find and its results easy to understand. Each model decides whether to look anything up.
-
-A model can guess what “write” does. It cannot know that your app includes one kind of memory in every conversation while a diary is read on demand.
+Two commands can take the same arguments but have different effects. In this example, both commands save text. The application includes memory entries in every conversation and retrieves diary entries only on request. The `guidance` option makes this distinction visible when the model selects a command.
 
 ```python
 from aru_shell import ToolCLI
@@ -117,7 +113,7 @@ print(cli.menu)
 
 Guidance uses **visible paths after aliasing**. A group note appears once in the menu and in that group's help. An action note appears in its own and its parent group's help. Unknown paths are rejected. Pass only the configuration relevant to this turn. Prefer a brief note that changes the choice between actions.
 
-### Choose what stays visible
+### Menu configuration
 
 | Option | Example | Effect |
 | --- | --- | --- |
@@ -135,14 +131,14 @@ The parser accepts a missing final quote on a plain multiword string in q, query
 
 Leave options out to keep the original names. Each instance represents one catalog. Use a separate instance per MCP server or build a collision-free host registry. Do not send two tools both named aru. Duplicate names and ambiguous aliases are rejected. Empty catalogs send no tools.
 
-### Be flexible about syntax. Be precise about intent.
+### Argument normalization and ambiguous targets
 
 For a tool with a string ID, `aru files read --id 001` and `aru files read --id=001` both refer to `001`. The parser preserves the leading zeros. If a model asks to delete “Night Flight” and two files share that title, the host should show both paths and ask which file it means before proceeding.
 
 ### Input rules
 
 - Send one action per call. The leading `aru` is optional. String flags preserve leading zeros. Use `--id=--help` for literal values beginning with two dashes.
-- String flags accept phrases up to the next bare flag. For example, `--query useMemo dependency array --limit 3` preserves the whole search phrase. Quote literal flags, separators, or text that spans lines. Unclosed quotes are errors.
+- String flags accept phrases up to the next bare flag. For example, `--query useMemo dependency array --limit 3` preserves the whole search phrase. Quote literal flags, separators, or text that spans lines. An unmatched quote outside the recovery cases above returns an error.
 - Exact flag names win. Otherwise, case, hyphens and underscores can vary when exactly one declared field matches. If the schema has both `pageID` and `page_id`, use an exact spelling. Duplicate flags, including aliases, are rejected. Action paths and JSON keys stay exact.
 - Use JSON numbers, booleans, arrays and objects. Both `--tags ["red", "blue"]` and `--tags '["red","blue"]'` work.
 - For nested schemas, union types or awkward quoting, send a full object such as `aru note find {"q":"AA's notes"}`. Duplicate fields are rejected. Extra JSON properties follow the original schema.
@@ -187,10 +183,6 @@ python examples/size.py
 
 [Benchmark instructions](benchmarks/README.md) cover offline replay, schema sources and the opt-in live run. No API key is needed for the unit tests or replay.
 
-## Why we built it
-
-Every time a smarter coding model arrived, I asked it to help shrink the tool catalog. One of them checked the Git history and discovered its predecessors had already tried both of its ideas. In the opposite order.
+## Project resources
 
 [Read the development story](docs/story.md) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md)
-
-Born in Aru, a little world designed for humans and AI alike.

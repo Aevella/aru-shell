@@ -3,8 +3,8 @@ const $ = id => document.getElementById(id);
 const en = {
   offline:"Local only",heading:"Command menu preview",intro:"Paste tool definitions to see the commands and estimated token count.",
   native:"Native",change:"Tool tokens",json:"Tool JSON",design:"Tune menu",format:"Format",reset:"Reset",
-  select:"Choose a tool",alias:"Command alias",hint:"Short description",teach:"What the model should know",
-  compact:"A Compact",full:"B Full",key:"C Key",custom:"D Custom",broken:"Typo",config:"Copy config",menu:"Menu",wire:"Tool payload",copy:"Copy",try:"Try a command",
+  select:"Choose a tool",alias:"Command alias",hint:"Short description",teach:"Command guidance",
+  compact:"A Compact",full:"B Full",key:"C Key",custom:"D Custom",broken:"Invalid flag",config:"Copy config",menu:"Menu",wire:"Tool payload",copy:"Copy",try:"Command parser",
   example:"Example",safe:"Parse only",run:"Parse",foot:"Estimates use compact JSON, tools only. Data stays on this page."
 };
 const labels = [...document.querySelectorAll("[data-i]")].map(el => [el,el.textContent]);
@@ -28,7 +28,7 @@ function flags(){
   const panel=$("flags");
   panel.replaceChildren();
   if(!keys.length)return;
-  panel.append(tr("菜单显示","Show flags"));
+  panel.append(tr("显示参数","Show flags"));
   for(const k of keys){
     const label=document.createElement("label"), box=document.createElement("input");
     label.className="check";box.type="checkbox";box.value=k;
@@ -84,7 +84,7 @@ function sample() {
   ];
   config={aliases:{writeMemory:"memory write",searchMemory:"memory search",writeDiary:"diary write",
     readDiary:"diary read",openArchive:"archive open",listArchive:"archive list"},hints:{},
-    guidance:{memory:s("条目记忆每轮都会带入。偶尔翻看的细节请存进日记。","Memory travels with every turn. Put occasional details in the diary.")}, visible:Object.create(null)};
+    guidance:{memory:s("条目记忆每轮都会带入，日记仅在查询时读取。","Memory entries appear in every turn. Diary entries are retrieved on demand.")}, visible:Object.create(null)};
   $("json").value=pretty(input);
   $("json").scrollTop=$("json").scrollLeft=0;
   $("command").value=s("aru memory write --text '我对花生过敏'","aru memory write --text 'I am allergic to peanuts'");
@@ -241,8 +241,8 @@ function display(data){
     const delta=preview.stats[1]-preview.baseCount;
     const marginal=preview.stats[1]-beforeFlag;
     const signed=n=>(n>0?"+":"")+n;
-    text("cost",(Number.isFinite(marginal)?tr("本次 ","Edit ")+signed(marginal)+" · ":"")+
-      signed(delta)+tr(" tokens · 相比 A"," tokens vs A"));
+    text("cost",(Number.isFinite(marginal)?tr("本次调整 ","Edit ")+signed(marginal)+" · ":"")+
+      signed(delta)+tr(" tokens · 相对 A"," tokens vs A"));
     beforeFlag=undefined;
     const focus=$("flags").contains(document.activeElement)?document.activeElement.value:null;
     flags();
@@ -256,7 +256,7 @@ function display(data){
     $("barA").style.width=100*a/Math.max(a,b)+"%";
     $("barB").style.width=100*b/Math.max(a,b)+"%";
     text("count",rows.length+tr(" 个工具"," tools"));
-    text("state",tr("模型收到 1 个工具","1 tool sent to the model"));
+    text("state",tr("工具定义预览 · 1 个入口","Preview: 1 tool definition"));
     $("py").disabled=$("ts").disabled=$("copy").disabled=$("config").disabled=false;
     $("designTab").disabled=false;
     showMenu();return;

@@ -18,7 +18,14 @@
 
 [![本地试用工具定义、定制菜单和检查参数](docs/playground-zh.png)](playground/README.md)
 
-**试试 Playground。** 打开单文件 HTML，粘贴工具列表，点命令名查看帮助。在「定制菜单」里修改别名、用途和分组说明，直接复制配置。所有处理留在浏览器里。要从源码构建，先在项目根目录执行 `(cd typescript && npm ci) && (cd playground && npm ci && npm run build)`，再打开 playground/dist/index.html。
+[离线演示](playground/README.md#build)支持预览命令菜单、比较 token 用量和查看解析结果。数据仅在浏览器中处理，无需 API 密钥。
+
+在仓库根目录运行以下命令，再用浏览器打开 `playground/dist/index.html`。
+
+```sh
+(cd typescript && npm ci)
+(cd playground && npm ci && npm run build)
+```
 
 ## 调用示例
 
@@ -30,9 +37,9 @@ aru memory --help
 aru memory write --help
 ```
 
-第一行即可得到调用计划。后两行分别查分组签名和完整参数定义，可以独立使用。
+第一条命令返回原函数名和参数。后两条分别查询分组内的命令和单个命令的完整定义，可按需调用。
 
-## 在本地跑一遍
+## 本地安装与测试
 
 Python 3.10+。在源码根目录执行以下命令，安装后示例和测试都可以离线运行。
 
@@ -44,7 +51,7 @@ python3 -m venv .venv
 .venv/bin/python -m unittest discover -s tests -v
 ```
 
-## TypeScript 快速接入
+## TypeScript 接入示例
 
 在源码根目录运行以下命令。其他项目可以用 npm install 加上本地 tgz 的路径安装。
 
@@ -68,7 +75,7 @@ if (result.kind === "call") console.log(result.name, result.arguments);
 
 TypeScript 用 cli.responsesTools 和 result.callId，帮助分支为 result.kind === "help"。使用 JSON Schema 2020-12、2019-09 或 draft-07，超出 JS 安全整数范围的 ID 请用字符串。
 
-## Python 从现有函数开始
+## Python 接入示例
 
 ```python
 from aru_shell import ToolCLI, Call, Help, CommandError
@@ -93,19 +100,26 @@ call = cli.parse("aru memory write --text '窗台的栀子开花了'")
 assert call == Call("writeMemory", {"text": "窗台的栀子开花了"})
 ```
 
-**先决定哪些参数值得常驻。** A 精简是 SDK 默认值 `detail="compact"`。B 完整用 `"full"` 展示所有可选参数。C 关键用 `"key"` 展示布尔值、枚举，以及 query、filter、mode、scope、format、direction、range、target，匹配时忽略大小写、连字符和下划线。D 定制从 C 出发，补充产品知识，也能逐项勾选。比如 `visible={"searchMemory":["limit"]}` 只展示这个动作的 limit 和必填项。空列表隐藏全部可选参数。同一个动作不能同时用 visible 和 expanded。完整帮助与实际校验始终使用原始定义。
+## 菜单配置
 
-试试 `aru memory search --query 'white windmill`。末尾漏掉的引号只在 q、query、text、body、message、title、content 的普通多词字符串中尝试补齐。遇到另一段引号、转义、后续参数或命令分隔符就停下。拼错参数名时，唯一相近的名字会出现在提示里，模型可以据此重试。
+| 演示模式 | SDK 配置 | 显示内容 |
+| --- | --- | --- |
+| A 精简 | `detail="compact"`（默认） | 必填参数 |
+| B 完整 | `detail="full"` | 必填参数和全部可选参数 |
+| C 关键 | `detail="key"` | 必填参数、布尔值、枚举和常用字段 |
+| D 定制 | 以 C 为基础调整 `visible` 和 `guidance` | 指定的参数和应用规则 |
+
+C 模式的常用字段包括 query、filter、mode、scope、format、direction、range、target。匹配时忽略大小写、连字符和下划线。
+
+例如，`visible={"searchMemory":["limit"]}` 只展示该命令的必填参数和 `limit`。空列表隐藏全部可选参数。同一个动作不能同时用 `visible` 和 `expanded`。完整帮助与实际校验始终使用原始定义。
+
+例如，`aru memory search --query 'white windmill` 缺少结尾的单引号。解析器只在 q、query、text、body、message、title、content 的普通多词字符串中尝试补齐。遇到另一段引号、转义、后续参数或命令分隔符就停下。拼错参数名时，唯一相近的名字会出现在提示里，模型可以据此重试。
 
 最少只需要 `ToolCLI(tools)`，命令保留原名。用 `aliases` 给动作分组，`hints` 覆盖默认截短的描述，`expanded=["writeMemory"]` 把常用动作的可选参数也放在首屏。菜单按命令排序。空目录生成空工具列表。重名和有歧义的配置会在创建时失败，名称含特殊字符或以独立的 aru 开头时请指定别名。
 
-## 模型已经会的，借来用。只有应用知道的，讲给它听。
+## 在菜单中说明应用规则
 
-设计环境时，我们会观察不同模型怎么想、怎么试，尤其留意它们反复表现出的共同习惯。比如，几个模型遇到陌生命令都会试着加上 `--help`，那就让这一步真的能查到用法。
-
-用户说「刚下班，想瘫一会儿」，有的模型想先查查对方平时怎么放松，有的会直接接话。环境要让想查的模型找得到入口、看得懂结果。至于这时候要不要查，留给模型自己判断。
-
-模型能猜到 write 是写入，却不知道你的应用每轮会带上条目记忆，日记要主动翻阅。这种会影响选择的差别，值得放进菜单。
+下面两个函数都保存文本，但应用会在每轮对话中带入记忆，仅在查询时读取日记。通过 `guidance` 把这项区别写进菜单，模型在选择命令时就能看到。
 
 ```python
 from aru_shell import ToolCLI
@@ -120,7 +134,7 @@ print(cli.menu)
 
 两种语言都支持 guidance。键名用设置别名后的可见路径，例如 memory 或 memory write。分组说明只在常驻菜单里出现一次，查帮助时跟随相关分组和动作。传入不可见路径会报错，按本轮获准的目录提供配置即可。
 
-## 接入一轮对话
+## 模型请求与结果回传
 
 - Chat Completions 风格的函数数组用 `cli.tools`，Responses 风格用 `cli.responses_tools`。输入支持这两种风格的函数声明及 MCP 的 name / description / inputSchema 字典。仅支持函数工具，内建搜索等特殊工具需由宿主单独处理。
 - 将模型返回的单条函数调用字典传给 `cli.parse`。SDK 对象请先转为字典。流式输出请先收齐参数。也可以直接传入命令字符串或只有 command 字段的字典。
@@ -141,20 +155,22 @@ def handle(cli, raw, dispatch):
 
 由宿主把上面的返回值作为原 aru 调用的结果送回模型。使用原始调用 ID 配对，解析成功时也可以取 result.call_id。对错误信息按业务需要脱敏。只传入已准入的可信工具定义，每轮使用同一个目录快照解析回复。涉及撤权、服务切换或写操作时，宿主须重新核对当前目标及权限。不要把命令字符串交给系统 shell。
 
-## 写法可以宽容，意图要认准
+## 参数规范化与目标确认
 
-比如《夜航清单》的文件编号是字符串 `001`。模型写 `aru files read --id 001` 或 `aru files read --id=001`，解析器都能认出同一个编号，连开头的两个零也会保留。可如果模型要删除《夜航清单》，房间里又有两份同名文件，应用就该列出各自的路径，问清楚要删哪一份。
+当 `id` 声明为字符串时，`--id 001` 和 `--id=001` 都会保留前导零，解析结果为 `"001"`。
+
+如果用户要求删除《夜航清单》，同一房间里却有两份同名文件，应用应列出两条路径，确认目标后再执行删除。
 
 ## 参数约定
 
 - 一次一条，开头的 aru 可省略。参数支持 `--id 001` 或 `--id=001`。明确的字符串字段保留前导零。以双横线开头的字符串请用等号。
-- 字符串参数可以直接写短语。比如 `--query useMemo dependency array --limit 3` 会保留完整的搜索词。正文里有字面开关、命令分隔符或换行时请加引号。引号未闭合时会提示对应字段。
+- 字符串参数可以直接写短语。比如 `--query useMemo dependency array --limit 3` 会保留完整的搜索词。正文里有字面开关、命令分隔符或换行时请加引号。无法补全引号时，错误信息会标明对应字段。
 - 参数名先精确匹配。只有唯一对应时才接受大小写、连字符和下划线的差异。比如 `--library-id` 可对应 `libraryId`。如果同时声明了 `pageID` 和 `page_id`，则需写明原名。不同写法重复指向同一字段也会报错。命令路径和完整 JSON 里的键名按原样处理。
 - 数字、布尔值、数组和对象使用 JSON。可以直接传 `--tags ["春天", "植物"]`，原有的 `--tags '["春天","植物"]'` 仍然可用。
 - 对联合类型、带特殊字符的字段名和复杂嵌套，直接传完整对象，例如 `aru memory write {"text":"I'm home"}`。重复字段会被拒绝。额外字段遵循原始 JSON Schema 的 additionalProperties。
 - 根输入为对象。默认按 JSON Schema 2020-12 校验，支持本地引用，不从网络加载外部引用。format 注解不作为业务校验。描述与 schema 可能含敏感内容，发送给模型前应先筛查。
 
-## 三方案实测
+## 三种调用方式的测试结果
 
 MiniMax M4 和 DeepSeek Flash 各做 Git、文件、记忆三道题，每题轮换三种入口的先后顺序。模型真实请求，工具使用隔离的模拟环境。按需组可以一次展开多个工具，命令组不加手写别名或用途提示。
 
@@ -169,11 +185,11 @@ MiniMax M4 和 DeepSeek Flash 各做 Git、文件、记忆三道题，每题轮�
 
 这轮按需组首包最小，原生组最快。命令组累计输入比原生少 66.9%，输出最多。每个组合仅跑一次，未控制缓存和采样，不能换算成固定的费用降幅。[18 组原始统计](benchmarks/three-20261215.jsonl) · [复现说明](benchmarks/README.md)
 
-## 什么时候值得试
+## 工具数量与定义大小
 
 运行 examples/size.py 比较一组相同结构的合成函数。数字为紧凑 JSON 的 UTF-8 字节数，包含包装工具本身。
 
-| 函数数 | 原生 | 命令菜单 |
+| 函数数量 | 原生 | 命令菜单 |
 |---:|---:|---:|
 | 1 | 245 | 449 |
 | 2 | 489 | 503 |
@@ -185,7 +201,7 @@ MiniMax M4 和 DeepSeek Flash 各做 Git、文件、记忆三道题，每题轮�
 
 独立的 Python 实现，灵感来自 Aru 的精简命令实验。采用 [MIT 许可](LICENSE)。
 
-## 真实 MCP 目录复测
+## MCP 工具定义的 token 用量
 
 2026-12-15，使用默认菜单，未配置别名或人工摘要。每个服务分别投影一次。数字为紧凑 JSON 在 tiktoken 0.14.0 的 o200k_base 编码下的 token 数，包含包装工具。原生侧按 function 工具发送 name、description、parameters，不含 MCP 注解和输出 schema。
 
@@ -240,7 +256,7 @@ BUILD_SCRATCH_ROOT="$(mktemp -d)" sh benchmarks/run.sh
 
 DeepSeek 命令版 Git 题缓存数据不全。仅合计缓存信息齐全的五对任务，未命中输入从 17,079 降至 4,493。未计算费用。每个组合只跑了一遍，这组数据不能证明两种模式的普遍成功率相同。
 
-### 提醒：工具回执也会占上下文
+### 读取范围对返回数据量的影响
 
 上面的实测使用 Python 版。为检查跨语言行为和读取范围，另做了一轮离线回放。把模拟图谱扩大到 1,002 人后，整图和指定人两种读法分别返回 87,173 和 101 字节。这个差距来自模拟数据的规模，不代表模型每次都会选整图。
 

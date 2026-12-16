@@ -36,8 +36,8 @@
 <div class="edit settings" id="designPane" hidden>
 <label><span data-i="select">选择工具</span><select id="tool"></select></label>
 <label><span data-i="alias">命令别名</span><input id="alias" spellcheck="false"></label>
-<label><span data-i="hint">简短用途</span><input id="hint"></label>
-<div id="flags"></div><label><span data-i="teach">教给模型的产品知识</span><input id="guide"></label>
+<label><span data-i="hint">用途摘要</span><input id="hint"></label>
+<div id="flags"></div><label><span data-i="teach">命令说明</span><input id="guide"></label>
 <label id="groupLabel"><span id="groupName"></span><input id="group"></label>
 
 </div>
@@ -49,8 +49,8 @@
 <div class="strip"><span id="state"></span><span class="push"></span><span>o200k_base</span></div>
 </article>
 </section>
-<div class="try"><div class="tryTop"><h2 data-i="try">试一条命令</h2>
-<div id="shortcuts"><button id="broken" data-i="broken">试错</button><button id="allHelp">aru --help</button><button id="example" data-i="example">示例</button><button id="help">--help</button></div>
+<div class="try"><div class="tryTop"><h2 data-i="try">命令解析</h2>
+<div id="shortcuts"><button id="broken" data-i="broken">参数错误示例</button><button id="allHelp">aru --help</button><button id="example" data-i="example">示例</button><button id="help">--help</button></div>
 <span class="push"></span><small data-i="safe">只解析，不执行</small></div>
 <div class="prompt"><span>❯</span><input id="command" aria-label="Command" spellcheck="false" autocapitalize="off" autocorrect="off">
 <button id="run"><span data-i="run">解析</span> ↵</button></div>

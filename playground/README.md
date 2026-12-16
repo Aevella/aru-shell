@@ -1,10 +1,10 @@
 # Aru Shell Playground
 
-Download the standalone HTML from the release assets, or build it from a checkout. Open the file in a modern desktop browser. The sample is fictional. No API key, account, local server or model is needed.
+[Build the standalone HTML](#build) and open it in a browser. The Playground uses sample data and runs locally without an API key or a model connection.
 
 A shows required flags, B shows every flag, C adds common switches to A and D starts with C plus your product guidance. Editing notes or toggling a flag activates D. Aliases and short descriptions are shared. The signed count compares the current payload with A. A flag edit within D also shows the change from the previous preview. Click Python or TypeScript to copy a runnable example including the catalog. Review it before sharing.
 
-Choose **Typo** to see a malformed flag in the sample. Try `aru memory search --query 'white windmill` to see how a missing closing quote is handled.
+Select **Invalid flag** to insert a misspelled parameter name. Try `aru memory search --query 'white windmill` to see how a missing closing quote is handled.
 
 1. Paste a function array, one function tool, an MCP tools/list result or a JSON-RPC envelope containing result.tools.
 2. Choose **Tune menu** to edit aliases, descriptions, action guidance, group notes and optional flags. Copy the configuration as JSON. In Python, pass the decoded dictionary as keyword arguments. In TypeScript, use it as the second argument.
