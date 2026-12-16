@@ -14,8 +14,8 @@ line = next(x for x in cli.menu.splitlines() if x.startswith("git_show ")).split
 command = "aru git_show --repo_path /demo --revision HEAD"
 call = cli.parse(command)
 assert call.arguments == {"repo_path": "/demo", "revision": "HEAD"}
-colors = ["#121722","#1e2635","#344052","#a6b4cb","#f7f6ee","#93f5c5","#f6b490"]
-bg, panel, rule, dim, white, mint, peach = colors
+colors = ["#141418","#222229","#404049","#b9b9c6","#f6f6f8","#cfdfed","#e7d5e6"]
+bg, panel, rule, dim, white, ice, rose = colors
 
 @lru_cache(None)
 def font(size, mono, bold):
@@ -38,24 +38,24 @@ def frame(i):
     im = Image.new('RGB',(1200,604),bg)
     d = ImageDraw.Draw(im)
     write(48,40,"Aru Shell",46,white,False,True)
-    write(910,54,"MCP   /   GIT     01",19,mint)
+    write(910,54,"MCP   /   GIT     01",19,ice)
     box(44,122,442,415,panel)
     write(70,150,"14 functions",26,white,False,True)
-    write(315,155,"git_show",19,peach)
+    write(315,155,"git_show",19,rose)
     d.line((70,195,460,195),rule,2)
     for j,s in enumerate(schema[:12]):
         if len(s)>32: s=s[:30]+'…'
-        write(69,217+24*j,s,18,mint if '"revision"' in s or '"repo_path"' in s else dim)
+        write(69,217+24*j,s,18,ice if '"revision"' in s or '"repo_path"' in s else dim)
     write(532,150,"One command menu",26,white,False,True)
     for n,action in enumerate(["git_log", "git_show", "git_status"]):
         s=next(x for x in cli.menu.splitlines() if x.startswith(action+" ")).split(" ·")[0]
-        write(533,213+34*n,s,19,mint if n==1 else dim)
-    write(533,333,"MODEL CALL",16,peach)
+        write(533,213+34*n,s,19,ice if n==1 else dim)
+    write(533,333,"MODEL CALL",16,rose)
     text=command[:max(0, i*2)]
     write(533,365,text+("▏" if len(text)<len(command) else ""),21,white)
     box(528,422,625,112,panel)
     if i>=25:
-        write(549,444,"→  "+call.name,21,mint,True,True)
+        write(549,444,"→  "+call.name,21,ice,True,True)
         write(549,484,json.dumps(call.arguments),20)
     else:
         write(550,462,"Waiting for the command…",20,dim)

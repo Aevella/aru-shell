@@ -6,7 +6,7 @@
 
 [![本地试用工具定义、定制菜单和检查参数](docs/playground-zh.png)](playground/README.md)
 
-**试试 Playground。** 打开单文件 HTML，粘贴工具列表，点绿色的命令名查看帮助。在「定制菜单」里修改别名、用途和分组说明，直接复制配置。所有处理留在浏览器里。要从源码构建，先在项目根目录执行 `(cd typescript && npm ci) && (cd playground && npm ci && npm run build)`，再打开 playground/dist/index.html。
+**试试 Playground。** 打开单文件 HTML，粘贴工具列表，点命令名查看帮助。在「定制菜单」里修改别名、用途和分组说明，直接复制配置。所有处理留在浏览器里。要从源码构建，先在项目根目录执行 `(cd typescript && npm ci) && (cd playground && npm ci && npm run build)`，再打开 playground/dist/index.html。
 
 把本轮允许使用的函数投影成一份命令菜单。模型知道怎么做就直接发命令，需要更多信息时再看帮助。Aru Shell 只返回原工具名和经过校验的参数，执行、审批和回执仍归你的应用。
 
